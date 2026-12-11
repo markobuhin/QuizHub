@@ -1,0 +1,136 @@
+<?php
+$isEdit = $quiz !== null;
+$action = $isEdit ? url('/upravljanje/kvizovi/' . $quiz['id']) : url('/upravljanje/kvizovi');
+$pageStyles  = ['https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css'];
+$pageScripts = ['https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js', asset('js/editor.js')];
+$err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-error">' . e($errors[$k]) . '</p>' : '';
+?>
+<div class="page-head">
+    <h1><?= $isEdit ? 'Uredi kviz' : 'Novi kviz' ?></h1>
+    <?php if ($isEdit): ?>
+        <span class="badge badge-<?= e($quiz['status']) ?>"><?= e(status_label($quiz['status'])) ?></span>
+    <?php endif; ?>
+</div>
+<p><a href="<?= e(url('/upravljanje/kvizovi')) ?>">&larr; Svi kvizovi</a></p>
+
+<?php if ($isEdit): ?>
+<section class="card actions-card">
+    <a class="btn btn-secondary btn-small" href="<?= e(url('/kvizovi/' . $quiz['id'])) ?>">Pregled</a>
+    <?php if ($quiz['status'] !== 'published'): ?>
+        <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/objavi')) ?>" class="inline-form">
+            <?= csrf_field() ?><button type="submit" class="btn btn-small">Objavi</button></form>
+    <?php else: ?>
+        <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/povuci')) ?>" class="inline-form"
+              data-confirm="Povući kviz iz javnog prikaza?">
+            <?= csrf_field() ?><button type="submit" class="btn btn-small btn-secondary">Povuci iz javnog prikaza</button></form>
+    <?php endif; ?>
+    <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/obrisi')) ?>" class="inline-form"
+          data-confirm="Trajno obrisati kviz &quot;<?= e($quiz['title']) ?>&quot; i sva njegova pitanja?">
+        <?= csrf_field() ?><button type="submit" class="btn btn-small btn-danger">Obriši kviz</button></form>
+</section>
+<?php \App\Core\View::partial('daily_box', ['quiz' => $quiz, 'dailyDays' => $dailyDays, 'dailyProposal' => $dailyProposal]); ?>
+<?php endif; ?>
+
+<form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="card" novalidate>
+    <?= csrf_field() ?>
+
+    <label for="title">Naslov</label>
+    <input type="text" id="title" name="title" value="<?= e($form['title']) ?>" required maxlength="150">
+    <?= $err('title') ?>
+
+    <label for="category_id">Kategorija</label>
+    <select id="category_id" name="category_id" required>
+        <option value="">Odaberite…</option>
+        <?php foreach ($categories as $c): ?>
+            <option value="<?= (int) $c['id'] ?>" <?= $form['category_id'] === (string) $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <?= $err('category_id') ?>
+
+    <label for="summary">Sažetak (10–300 znakova)</label>
+    <textarea id="summary" name="summary" rows="3" required maxlength="300"><?= e($form['summary']) ?></textarea>
+    <?= $err('summary') ?>
+
+    <label for="content">Opis / sadržaj</label>
+    <textarea id="content" name="content" rows="8"><?= e($form['content']) ?></textarea>
+    <?= $err('content') ?>
+
+    <label for="keywords">Ključne riječi (odvojene zarezom)</label>
+    <input type="text" id="keywords" name="keywords" value="<?= e($form['keywords']) ?>" maxlength="255">
+    <?= $err('keywords') ?>
+
+    <label for="image">Slika (JPG, PNG ili WebP, najviše 2 MB)</label>
+    <?php if ($isEdit && $quiz['image_path']): ?>
+        <img class="quiz-image small" src="<?= e(url('/' . $quiz['image_path'])) ?>" alt="">
+        <label class="check"><input type="checkbox" name="remove_image" value="1"> Ukloni trenutnu sliku</label>
+    <?php endif; ?>
+    <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp">
+    <?= $err('image') ?>
+
+    <fieldset>
+        <legend>Vrijeme i raspored (neobavezno)</legend>
+        <label for="time_limit_minutes">Vremensko ograničenje rješavanja (minute)</label>
+        <input type="number" id="time_limit_minutes" name="time_limit_minutes" min="1" max="180" value="<?= e($form['time_limit_minutes']) ?>">
+        <?= $err('time_limit_minutes') ?>
+
+        <label for="available_from">Dostupan od</label>
+        <input type="datetime-local" id="available_from" name="available_from" value="<?= e($form['available_from']) ?>">
+        <?= $err('available_from') ?>
+
+        <label for="available_until">Dostupan do</label>
+        <input type="datetime-local" id="available_until" name="available_until" value="<?= e($form['available_until']) ?>">
+        <?= $err('available_until') ?>
+
+    </fieldset>
+
+    <button type="submit" class="btn"><?= $isEdit ? 'Spremi promjene' : 'Stvori kviz' ?></button>
+</form>
+
+<?php if ($isEdit): ?>
+<?php $total = count($questions); $approved = count(array_filter($questions, static fn ($q) => (int) $q['approved'] === 1)); ?>
+<section class="card">
+    <div class="page-head">
+        <h2>Pitanja (<?= $approved ?>/<?= $total ?> odobreno)</h2>
+        <div>
+            <a class="btn btn-small" href="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/novo')) ?>">+ Dodaj pitanje</a>
+            <a class="btn btn-small btn-secondary" href="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/uvoz')) ?>">Uvezi iz Open Trivia DB</a>
+            <?php if ($total > $approved): ?>
+                <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/odobri-sva')) ?>" class="inline-form">
+                    <?= csrf_field() ?><button type="submit" class="btn btn-small btn-secondary">Odobri sva</button></form>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <?php if ($questions === []): ?>
+        <p class="muted">Kviz još nema pitanja.</p>
+    <?php endif; ?>
+
+    <?php foreach ($questions as $i => $q): ?>
+        <div class="question-item">
+            <p class="meta">
+                <strong><?= $i + 1 ?>.</strong>
+                <span class="badge"><?= e(question_type_label($q['type'])) ?></span>
+                <?= (int) $q['approved'] ? '<span class="badge badge-ok">Odobreno</span>' : '<span class="badge badge-warn">Čeka odobrenje</span>' ?>
+            </p>
+            <p><?= e($q['question_text']) ?></p>
+            <ul class="answer-list">
+                <?php foreach ($q['answers'] as $a): ?>
+                    <li class="<?= (int) $a['is_correct'] ? 'correct' : '' ?>"><?= e($a['answer_text']) ?><?= (int) $a['is_correct'] ? ' ✓' : '' ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <div class="inline-row">
+                <a class="btn btn-small btn-secondary" href="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/' . $q['id'] . '/uredi')) ?>">Uredi</a>
+                <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/' . $q['id'] . '/odobri')) ?>" class="inline-form">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="approved" value="<?= (int) $q['approved'] ? '0' : '1' ?>">
+                    <button type="submit" class="btn btn-small btn-secondary"><?= (int) $q['approved'] ? 'Ukloni odobrenje' : 'Odobri' ?></button>
+                </form>
+                <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/' . $q['id'] . '/obrisi')) ?>" class="inline-form"
+                      data-confirm="Obrisati ovo pitanje?">
+                    <?= csrf_field() ?><button type="submit" class="btn btn-small btn-danger">Obriši</button>
+                </form>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</section>
+<?php endif; ?>

@@ -1,0 +1,261 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Core\Controller;
+use App\Core\HtmlSanitizer;
+use App\Core\ImageUpload;
+use App\Core\Paginator;
+use App\Core\Validator;
+use App\Core\View;
+use App\Models\Category;
+use App\Models\Question;
+use App\Models\Quiz;
+use DateTime;
+use Throwable;
+
+/** CMS za kvizove: kreator upravlja svojim kvizovima, administrator svima. */
+final class QuizManageController extends Controller
+{
+    private const PER_PAGE = 10;
+    private const LIST = '/upravljanje/kvizovi';
+
+    public function index(): void
+    {
+        Auth::requireRole('creator', 'admin');
+        $authorId = Auth::hasRole('admin') ? null : Auth::id();
+        $pager = Paginator::make(Quiz::countForManagement($authorId), self::PER_PAGE);
+
+        View::render('manage/quizzes', [
+            'title'   => 'Upravljanje kvizovima',
+            'quizzes' => Quiz::listForManagement($authorId, self::PER_PAGE, $pager['offset']),
+            'pager'   => $pager,
+            'isAdmin' => Auth::hasRole('admin'),
+        ]);
+    }
+
+    public function create(): void
+    {
+        Auth::requireRole('creator', 'admin');
+        $this->renderForm(null, $this->emptyForm(), []);
+    }
+
+    public function store(): void
+    {
+        Auth::requireRole('creator', 'admin');
+        [$form, $data, $errors] = $this->validate(null);
+
+        $upload = ['path' => null, 'error' => null];
+        if ($errors === []) {
+            $upload = ImageUpload::store('image');
+            if ($upload['error'] !== null) {
+                $errors['image'] = $upload['error'];
+            }
+        }
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->renderForm(null, $form, $errors);
+            return;
+        }
+
+        $data['image_path'] = $upload['path'];
+        try {
+            $id = Quiz::create((int) Auth::id(), $data);
+        } catch (Throwable $e) {
+            ImageUpload::delete($upload['path']);   // nema siročadi u uploads/ ako upis ne uspije
+            throw $e;
+        }
+        $this->back('success', 'Kviz je spremljen kao nacrt. Dodajte pitanja, odobrite ih i objavite kviz.', self::LIST . "/$id/uredi");
+    }
+
+    public function edit(string $id): void
+    {
+        $quiz = $this->manageableQuiz($id);
+        $this->renderForm($quiz, $this->formFromQuiz($quiz), []);
+    }
+
+    public function update(string $id): void
+    {
+        $quiz = $this->manageableQuiz($id);
+        [$form, $data, $errors] = $this->validate((int) $quiz['id']);
+
+        $upload = ['path' => null, 'error' => null];
+        if ($errors === []) {
+            $upload = ImageUpload::store('image');
+            if ($upload['error'] !== null) {
+                $errors['image'] = $upload['error'];
+            }
+        }
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->renderForm($quiz, $form, $errors);
+            return;
+        }
+
+        $oldImage = $quiz['image_path'];
+        $data['image_path'] = $oldImage;
+        if ($upload['path'] !== null) {
+            $data['image_path'] = $upload['path'];
+        } elseif (post('remove_image') === '1') {
+            $data['image_path'] = null;
+        }
+
+        try {
+            Quiz::update((int) $quiz['id'], $data);
+        } catch (Throwable $e) {
+            ImageUpload::delete($upload['path']);
+            throw $e;
+        }
+        if ($data['image_path'] !== $oldImage) {
+            ImageUpload::delete($oldImage);
+        }
+        $this->back('success', 'Promjene su spremljene.', self::LIST . "/{$quiz['id']}/uredi");
+    }
+
+    /** Objava je moguća tek kad kviz ima pitanja i kad su SVA pitanja odobrena. */
+    public function publish(string $id): void
+    {
+        $quiz = $this->manageableQuiz($id);
+        $counts = Question::counts((int) $quiz['id']);
+        $edit = self::LIST . "/{$quiz['id']}/uredi";
+
+        if ($counts['total'] < 1) {
+            $this->back('error', 'Kviz se ne može objaviti bez pitanja.', $edit);
+        }
+        if ($counts['approved'] < $counts['total']) {
+            $waiting = $counts['total'] - $counts['approved'];
+            $this->back('error', "Prije objave odobrite sva pitanja (čeka odobrenje: $waiting).", $edit);
+        }
+        Quiz::setStatus((int) $quiz['id'], 'published');
+        if ($quiz['published_at'] === null) {   // samo prva objava, ne ponovna nakon povlačenja
+            \App\Services\Notifier::quizPublished($quiz);
+        }
+        $this->back('success', 'Kviz je objavljen.', $edit);
+    }
+
+    public function withdraw(string $id): void
+    {
+        $quiz = $this->manageableQuiz($id);
+        Quiz::setStatus((int) $quiz['id'], 'withdrawn');
+        $this->back('success', 'Kviz je povučen iz javnog prikaza.', self::LIST . "/{$quiz['id']}/uredi");
+    }
+
+    public function destroy(string $id): void
+    {
+        $quiz = $this->manageableQuiz($id);
+        Quiz::delete((int) $quiz['id']);
+        ImageUpload::delete($quiz['image_path']);
+        $this->back('success', 'Kviz je obrisan.', self::LIST);
+    }
+
+    // ---------- pomoćne metode ----------
+
+    private function renderForm(?array $quiz, array $form, array $errors): void
+    {
+        View::render('manage/quiz_form', [
+            'title'      => $quiz ? 'Uredi kviz' : 'Novi kviz',
+            'quiz'       => $quiz,
+            'form'       => $form,
+            'errors'     => $errors,
+            'categories' => Category::all(),
+            'questions'  => $quiz ? Question::forQuiz((int) $quiz['id']) : [],
+            // Kviz dana: nadolazeći datumi i zadnji prijedlog (samo kod uređivanja)
+            'dailyDays'     => $quiz ? \App\Models\DailyQuiz::upcomingForQuiz((int) $quiz['id']) : [],
+            'dailyProposal' => $quiz ? \App\Models\DailyQuiz::latestProposal((int) $quiz['id']) : null,
+        ]);
+    }
+
+    private function emptyForm(): array
+    {
+        return ['title' => '', 'category_id' => '', 'summary' => '', 'keywords' => '', 'content' => '',
+                'time_limit_minutes' => '', 'available_from' => '', 'available_until' => ''];
+    }
+
+    private function formFromQuiz(array $q): array
+    {
+        $dt = static fn (?string $v): string => $v ? date('Y-m-d\TH:i', strtotime($v)) : '';
+        return [
+            'title'              => $q['title'],
+            'category_id'        => (string) $q['category_id'],
+            'summary'            => $q['summary'],
+            'keywords'           => (string) $q['keywords'],
+            'content'            => (string) $q['content'],
+            'time_limit_minutes' => $q['time_limit_seconds'] ? (string) intdiv((int) $q['time_limit_seconds'], 60) : '',
+            'available_from'     => $dt($q['available_from']),
+            'available_until'    => $dt($q['available_until']),
+        ];
+    }
+
+    /** @return array{0:array,1:array,2:array} podaci iz forme, podaci za bazu, greške */
+    private function validate(?int $quizId): array
+    {
+        $form = [
+            'title'              => post('title'),
+            'category_id'        => post('category_id'),
+            'summary'            => post('summary'),
+            'keywords'           => post('keywords'),
+            'content'            => post('content', false),
+            'time_limit_minutes' => post('time_limit_minutes'),
+            'available_from'     => post('available_from'),
+            'available_until'    => post('available_until'),
+        ];
+
+        $v = new Validator($form);
+        $v->required('title', 'Naslov')->length('title', 'Naslov', 3, 150)
+          ->required('summary', 'Sažetak')->length('summary', 'Sažetak', 10, 300)
+          ->length('keywords', 'Ključne riječi', 0, 255)
+          ->length('content', 'Sadržaj', 0, 50000);
+        $errors = $v->errors();
+
+        $category = ctype_digit($form['category_id']) ? Category::find((int) $form['category_id']) : null;
+        if ($category === null) {
+            $errors['category_id'] = 'Odaberite kategoriju.';
+        }
+
+        $limit = null;
+        if ($form['time_limit_minutes'] !== '') {
+            $minutes = ctype_digit($form['time_limit_minutes']) ? (int) $form['time_limit_minutes'] : 0;
+            if ($minutes < 1 || $minutes > 180) {
+                $errors['time_limit_minutes'] = 'Vremensko ograničenje mora biti između 1 i 180 minuta.';
+            } else {
+                $limit = $minutes * 60;
+            }
+        }
+
+        $from = $until = null;
+        if ($form['available_from'] !== '' && ($from = $this->parseDateTime($form['available_from'])) === null) {
+            $errors['available_from'] = 'Neispravan datum i vrijeme početka.';
+        }
+        if ($form['available_until'] !== '' && ($until = $this->parseDateTime($form['available_until'])) === null) {
+            $errors['available_until'] = 'Neispravan datum i vrijeme završetka.';
+        }
+        if ($from !== null && $until !== null && $until <= $from) {
+            $errors['available_until'] = 'Završetak mora biti nakon početka.';
+        }
+
+        // Sadržaj iz editora uvijek prolazi sanitizaciju (zaštita od XSS-a).
+        $content = HtmlSanitizer::clean($form['content']);
+        $content = trim(strip_tags($content)) === '' ? null : $content;
+
+        $data = [
+            'category_id'        => $category ? (int) $category['id'] : 0,
+            'title'              => $form['title'],
+            'summary'            => $form['summary'],
+            'content'            => $content,
+            'keywords'           => $form['keywords'] === '' ? null : $form['keywords'],
+            'image_path'         => null,
+            'available_from'     => $from,
+            'available_until'    => $until,
+            'time_limit_seconds' => $limit,
+        ];
+        return [$form, $data, $errors];
+    }
+
+    private function parseDateTime(string $value): ?string
+    {
+        $d = DateTime::createFromFormat('Y-m-d\TH:i', $value);
+        return ($d && $d->format('Y-m-d\TH:i') === $value) ? $d->format('Y-m-d H:i:s') : null;
+    }
+}
