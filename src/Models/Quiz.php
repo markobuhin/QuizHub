@@ -1,0 +1,215 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Core\Database;
+use PDO;
+
+final class Quiz
+{
+    private const CARD_SELECT = 'SELECT q.id, q.title, q.summary, q.image_path, q.published_at,
+            q.category_id, c.name AS category, u.username AS author,
+            (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id AND x.approved = 1) AS question_count,
+            (SELECT ROUND(AVG(r.rating), 1) FROM quiz_ratings r WHERE r.quiz_id = q.id) AS avg_rating,
+            (SELECT COUNT(*) FROM quiz_ratings r WHERE r.quiz_id = q.id) AS rating_count,
+            (SELECT COUNT(*) FROM quiz_attempts t WHERE t.quiz_id = q.id AND t.finished_at IS NOT NULL) AS attempt_count
+        FROM quizzes q
+        JOIN categories c ON c.id = q.category_id
+        JOIN users u ON u.id = q.author_id';
+
+    /** Dopuštena sortiranja javnog popisa (ključ iz URL-a => ORDER BY). */
+    public const SORTS = [
+        'najnoviji' => 'q.published_at DESC, q.id DESC',
+        'ocjena'    => 'avg_rating IS NULL, avg_rating DESC, rating_count DESC, q.id DESC',
+        'popularni' => 'attempt_count DESC, q.published_at DESC, q.id DESC',
+    ];
+
+    // ---------- javni dio (samo objavljeni kvizovi) ----------
+
+    /** Svaka ključna riječ mora se pojaviti u naslovu, sažetku, ključnim riječima, sadržaju ili nazivu kategorije. */
+    private static function publishedWhere(string $search, ?int $categoryId): array
+    {
+        $where = ["q.status = 'published'"];
+        $params = [];
+
+        $words = array_slice(preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
+        foreach ($words as $i => $word) {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word) . '%';
+            $where[] = "(q.title LIKE :w{$i}a OR q.summary LIKE :w{$i}b OR q.keywords LIKE :w{$i}c OR q.content LIKE :w{$i}d
+                         OR c.name LIKE :w{$i}e)";
+            foreach (['a', 'b', 'c', 'd', 'e'] as $suffix) {
+                $params["w{$i}{$suffix}"] = $like;
+            }
+        }
+        if ($categoryId !== null) {
+            $where[] = 'q.category_id = :cat';
+            $params['cat'] = $categoryId;
+        }
+        return [implode(' AND ', $where), $params];
+    }
+
+    public static function countPublished(string $search, ?int $categoryId): int
+    {
+        [$where, $params] = self::publishedWhere($search, $categoryId);
+        $stmt = Database::pdo()->prepare("SELECT COUNT(*) FROM quizzes q JOIN categories c ON c.id = q.category_id WHERE $where");
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public static function searchPublished(string $search, ?int $categoryId, int $limit, int $offset, string $sort = 'najnoviji'): array
+    {
+        [$where, $params] = self::publishedWhere($search, $categoryId);
+        $order = self::SORTS[$sort] ?? self::SORTS['najnoviji'];   // samo vrijednosti s popisa, nikad unos korisnika
+        $stmt = Database::pdo()->prepare(
+            self::CARD_SELECT . " WHERE $where ORDER BY $order LIMIT :limit OFFSET :offset"
+        );
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public static function latestPublished(int $limit): array
+    {
+        return self::searchPublished('', null, $limit, 0);
+    }
+
+    /**
+     * Kviz dana za zadani datum (Y-m-d). Prednost ima kviz koji je administrator postavio za taj datum (daily_quizzes).
+     * Ako ga nema, kviz se bira automatski među objavljenim i trenutno dostupnim kvizovima:
+     * redni broj dana % broj kvizova, pa se izbor mijenja u ponoć i redom prolazi kroz sve kvizove.
+     */
+    public static function dailyFor(string $date): ?array
+    {
+        $pdo = Database::pdo();
+        $available = "q.status = 'published'
+            AND (q.available_from IS NULL OR q.available_from <= NOW())
+            AND (q.available_until IS NULL OR q.available_until > NOW())";
+
+        // Kviz koji je administrator postavio za taj dan (ako je i dalje objavljen i dostupan).
+        $stmt = $pdo->prepare(self::CARD_SELECT . " WHERE $available AND q.id = (SELECT quiz_id FROM daily_quizzes WHERE day = :d)");
+        $stmt->execute(['d' => $date]);
+        $manual = $stmt->fetch();
+        if ($manual) {
+            return $manual + ['daily_auto' => false];
+        }
+        $count = (int) $pdo->query("SELECT COUNT(*) FROM quizzes q WHERE $available")->fetchColumn();
+        if ($count === 0) {
+            return null;
+        }
+        $dayNumber = intdiv((int) strtotime($date . ' 00:00:00 UTC'), 86400);
+        $stmt = $pdo->prepare(self::CARD_SELECT . " WHERE $available ORDER BY q.id LIMIT 1 OFFSET :o");
+        $stmt->bindValue(':o', $dayNumber % $count, PDO::PARAM_INT);
+        $stmt->execute();
+        $auto = $stmt->fetch();
+        return $auto ? $auto + ['daily_auto' => true] : null;
+    }
+
+    /** Detalj kviza (bilo kojeg statusa; provjeru statusa i ovlasti radi kontroler). */
+    public static function findDetail(int $id): ?array
+    {
+        $stmt = Database::pdo()->prepare(
+            'SELECT q.*, c.name AS category, u.username AS author,
+                    (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id AND x.approved = 1) AS question_count
+             FROM quizzes q
+             JOIN categories c ON c.id = q.category_id
+             JOIN users u ON u.id = q.author_id
+             WHERE q.id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // ---------- CMS ----------
+
+    public static function find(int $id): ?array
+    {
+        $stmt = Database::pdo()->prepare('SELECT * FROM quizzes WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function countForManagement(?int $authorId): int
+    {
+        $stmt = Database::pdo()->prepare('SELECT COUNT(*) FROM quizzes WHERE (:a IS NULL OR author_id = :a2)');
+        $stmt->execute(['a' => $authorId, 'a2' => $authorId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public static function listForManagement(?int $authorId, int $limit, int $offset): array
+    {
+        $stmt = Database::pdo()->prepare(
+            'SELECT q.id, q.title, q.status, q.updated_at, q.author_id, c.name AS category, u.username AS author,
+                    (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id) AS total_questions,
+                    (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id AND x.approved = 1) AS approved_questions
+             FROM quizzes q
+             JOIN categories c ON c.id = q.category_id
+             JOIN users u ON u.id = q.author_id
+             WHERE (:a IS NULL OR q.author_id = :a2)
+             ORDER BY q.updated_at DESC, q.id DESC LIMIT :limit OFFSET :offset'
+        );
+        $stmt->bindValue(':a', $authorId, $authorId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(':a2', $authorId, $authorId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /** @param array<string,mixed> $d title, category_id, summary, content, keywords, image_path, available_from, available_until, time_limit_seconds */
+    public static function create(int $authorId, array $d): int
+    {
+        $pdo = Database::pdo();
+        $pdo->prepare(
+            'INSERT INTO quizzes (author_id, category_id, title, summary, content, keywords, image_path,
+                                  available_from, available_until, time_limit_seconds)
+             VALUES (:author_id, :category_id, :title, :summary, :content, :keywords, :image_path,
+                     :available_from, :available_until, :time_limit_seconds)'
+        )->execute(['author_id' => $authorId] + self::fields($d));
+        return (int) $pdo->lastInsertId();
+    }
+
+    public static function update(int $id, array $d): void
+    {
+        Database::pdo()->prepare(
+            'UPDATE quizzes SET category_id = :category_id, title = :title, summary = :summary, content = :content,
+                    keywords = :keywords, image_path = :image_path,
+                    available_from = :available_from, available_until = :available_until,
+                    time_limit_seconds = :time_limit_seconds
+             WHERE id = :id'
+        )->execute(['id' => $id] + self::fields($d));
+    }
+
+    private static function fields(array $d): array
+    {
+        return [
+            'category_id'        => $d['category_id'],
+            'title'              => $d['title'],
+            'summary'            => $d['summary'],
+            'content'            => $d['content'],
+            'keywords'           => $d['keywords'],
+            'image_path'         => $d['image_path'],
+            'available_from'     => $d['available_from'],
+            'available_until'    => $d['available_until'],
+            'time_limit_seconds' => $d['time_limit_seconds'],
+        ];
+    }
+
+    public static function setStatus(int $id, string $status): void
+    {
+        Database::pdo()->prepare(
+            "UPDATE quizzes SET status = :s,
+                    published_at = IF(:s2 = 'published', COALESCE(published_at, NOW()), published_at)
+             WHERE id = :id"
+        )->execute(['s' => $status, 's2' => $status, 'id' => $id]);
+    }
+
+    public static function delete(int $id): void
+    {
+        Database::pdo()->prepare('DELETE FROM quizzes WHERE id = :id')->execute(['id' => $id]);
+    }
+}
