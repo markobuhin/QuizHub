@@ -1,0 +1,329 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "QuizHub API",
+    "version": "1.0.0",
+    "description": "Vlastiti REST API platforme QuizHub.\n\n- **Format:** JSON (zadano) ili XML uz `?format=xml` / `Accept: application/xml`.\n- **Javne GET krajnje točke** rade bez tokena i vraćaju samo objavljene kvizove.\n- **Autentifikacija:** `Authorization: Bearer <token>`. Token izrađuje kreator ili administrator na stranici *Moj profil → API tokeni*. Kliknite **Authorize** i zalijepite token (bez riječi `Bearer`).\n- **Validacija:** tijela `POST` i `PATCH` zahtjeva provjeravaju se prema JSON Schemi (`docs/schemas/`).\n- **Pogreške** imaju uvijek istu strukturu: `{\"error\": {\"status\", \"message\", \"details\"}}`.\n\nDetaljniji opis s primjerima: `docs/API.md`."
+  },
+  "servers": [
+    { "url": "/api/v1", "description": "Ovaj poslužitelj" }
+  ],
+  "tags": [
+    { "name": "Kvizovi", "description": "Popis, detalj, izrada, izmjena i brisanje kvizova" },
+    { "name": "Kategorije", "description": "Kategorije kvizova" }
+  ],
+  "paths": {
+    "/kvizovi": {
+      "get": {
+        "tags": ["Kvizovi"],
+        "summary": "Popis objavljenih kvizova",
+        "description": "Straničenje, filtriranje po kategoriji, pretraga i sortiranje. Ovu krajnju točku koristi i stranica /kvizovi u aplikaciji.",
+        "operationId": "listQuizzes",
+        "security": [],
+        "parameters": [
+          { "name": "page", "in": "query", "description": "Stranica", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "per_page", "in": "query", "description": "Broj zapisa po stranici", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } },
+          { "name": "kategorija", "in": "query", "description": "ID kategorije", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "q", "in": "query", "description": "Pretraga po naslovu, sažetku, ključnim riječima, sadržaju i nazivu kategorije", "schema": { "type": "string" } },
+          { "name": "sort", "in": "query", "description": "`ocjena` = prosječna ocjena, `popularni` = broj rješavanja", "schema": { "type": "string", "enum": ["najnoviji", "ocjena", "popularni"], "default": "najnoviji" } },
+          { "$ref": "#/components/parameters/Format" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Popis kvizova",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/QuizSummary" } },
+                    "meta": { "$ref": "#/components/schemas/PageMeta" }
+                  }
+                }
+              },
+              "application/xml": { "schema": { "type": "object" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      },
+      "post": {
+        "tags": ["Kvizovi"],
+        "summary": "Novi kviz (uvijek nacrt)",
+        "description": "Stvara kviz sa statusom `draft`. Pitanja se dodaju u CMS-u ili uvozom iz Open Trivia DB. Polja izvan sheme (npr. `author_id`, `status`) nisu dopuštena.",
+        "operationId": "createQuiz",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Format" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/QuizCreate" },
+              "example": {
+                "title": "Hrvatski otoci",
+                "summary": "Koliko dobro poznaješ jadranske otoke?",
+                "category_id": 2,
+                "content": "<p>Kratki kviz o <strong>otocima</strong>.</p>",
+                "keywords": "otoci, jadran, geografija",
+                "time_limit_seconds": 120
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kviz je stvoren",
+            "headers": { "Location": { "description": "Adresa novog kviza", "schema": { "type": "string", "format": "uri" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuizDetailResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/TooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" }
+        }
+      }
+    },
+    "/kvizovi/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/QuizId" }],
+      "get": {
+        "tags": ["Kvizovi"],
+        "summary": "Detalj kviza s pitanjima",
+        "description": "Točni odgovori se nikad ne šalju. Kod pitanja s nadopunjavanjem `options` je prazan. Autor ili administrator s tokenom vidi i svoj nacrt.",
+        "operationId": "getQuiz",
+        "security": [{}, { "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Format" }],
+        "responses": {
+          "200": { "description": "Kviz", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuizDetailResponse" } }, "application/xml": { "schema": { "type": "object" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["Kvizovi"],
+        "summary": "Djelomična izmjena kviza",
+        "description": "Šalju se samo polja koja se mijenjaju. Objava (`status: published`) uspijeva samo ako kviz ima pitanja i ako su sva odobrena.",
+        "operationId": "updateQuiz",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Format" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/QuizUpdate" },
+              "example": { "title": "Hrvatski otoci (novo)", "time_limit_seconds": null }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Ažurirani kviz", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuizDetailResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" }
+        }
+      },
+      "delete": {
+        "tags": ["Kvizovi"],
+        "summary": "Brisanje kviza",
+        "description": "Briše kviz, njegova pitanja, pokušaje i sliku. Smije autor kviza ili administrator.",
+        "operationId": "deleteQuiz",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Kviz je obrisan (bez tijela odgovora)" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/kvizovi/{id}/rang-lista": {
+      "get": {
+        "tags": ["Kvizovi"],
+        "summary": "Rang lista kviza",
+        "description": "Najbolji rezultat svakog korisnika (veća točnost, pa kraće vrijeme), najviše 10 redaka.",
+        "operationId": "getLeaderboard",
+        "security": [],
+        "parameters": [{ "$ref": "#/components/parameters/QuizId" }, { "$ref": "#/components/parameters/Format" }],
+        "responses": {
+          "200": {
+            "description": "Rang lista",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/LeaderboardRow" } } } }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/kategorije": {
+      "get": {
+        "tags": ["Kategorije"],
+        "summary": "Sve kategorije",
+        "description": "Sve kategorije s brojem objavljenih kvizova.",
+        "operationId": "listCategories",
+        "security": [],
+        "parameters": [{ "$ref": "#/components/parameters/Format" }],
+        "responses": {
+          "200": {
+            "description": "Kategorije",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Category" } },
+                    "meta": { "type": "object", "properties": { "total": { "type": "integer" } } }
+                  }
+                }
+              },
+              "application/xml": { "schema": { "type": "object" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API token s profila (počinje s `qh_`). U bazi se čuva samo SHA-256 hash."
+      }
+    },
+    "parameters": {
+      "QuizId": { "name": "id", "in": "path", "required": true, "description": "ID kviza", "schema": { "type": "integer", "minimum": 1 }, "example": 1 },
+      "Format": { "name": "format", "in": "query", "description": "Format odgovora", "schema": { "type": "string", "enum": ["json", "xml"], "default": "json" } }
+    },
+    "schemas": {
+      "QuizCreate": { "description": "Puni se iz docs/schemas/quiz-create.schema.json" },
+      "QuizUpdate": { "description": "Puni se iz docs/schemas/quiz-update.schema.json" },
+      "CategoryRef": {
+        "type": "object",
+        "properties": { "id": { "type": "integer", "example": 1 }, "name": { "type": "string", "example": "Povijest" } }
+      },
+      "QuizSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "title": { "type": "string", "example": "Rimsko Carstvo za pocetnike" },
+          "summary": { "type": "string", "example": "Tri brza pitanja o antickom Rimu." },
+          "category": { "$ref": "#/components/schemas/CategoryRef" },
+          "author": { "type": "string", "example": "kreator" },
+          "image_url": { "type": ["string", "null"], "format": "uri" },
+          "question_count": { "type": "integer", "example": 3 },
+          "rating": {
+            "type": "object",
+            "properties": { "average": { "type": ["number", "null"], "example": 4.5 }, "count": { "type": "integer", "example": 2 } }
+          },
+          "attempt_count": { "type": "integer", "example": 5 },
+          "is_daily": { "type": "boolean", "description": "true za današnji kviz dana" },
+          "published_at": { "type": ["string", "null"], "format": "date-time" },
+          "url": { "type": "string", "format": "uri" }
+        }
+      },
+      "Question": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "type": { "type": "string", "enum": ["single_choice", "multiple_choice", "fill_in"] },
+          "text": { "type": "string", "example": "Tko je bio prvi rimski car?" },
+          "options": {
+            "type": "array",
+            "description": "Ponuđeni odgovori, bez oznake točnosti. Prazno za fill_in.",
+            "items": { "type": "object", "properties": { "id": { "type": "integer" }, "text": { "type": "string", "example": "Augustus" } } }
+          }
+        }
+      },
+      "QuizDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "content": { "type": ["string", "null"], "description": "Sanitizirani HTML" },
+          "keywords": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["draft", "published", "withdrawn"] },
+          "category": { "$ref": "#/components/schemas/CategoryRef" },
+          "author": { "type": "string" },
+          "image_url": { "type": ["string", "null"], "format": "uri" },
+          "time_limit_seconds": { "type": ["integer", "null"] },
+          "available_from": { "type": ["string", "null"], "format": "date-time" },
+          "available_until": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" },
+          "published_at": { "type": ["string", "null"], "format": "date-time" },
+          "question_count": { "type": "integer" },
+          "questions": { "type": "array", "items": { "$ref": "#/components/schemas/Question" } },
+          "url": { "type": "string", "format": "uri" }
+        }
+      },
+      "QuizDetailResponse": {
+        "type": "object",
+        "properties": { "data": { "$ref": "#/components/schemas/QuizDetail" } }
+      },
+      "LeaderboardRow": {
+        "type": "object",
+        "properties": {
+          "rank": { "type": "integer", "example": 1 },
+          "username": { "type": "string", "example": "kreator" },
+          "score": { "type": "integer", "example": 3 },
+          "total": { "type": "integer", "example": 3 },
+          "accuracy": { "type": "number", "example": 100 },
+          "time_taken_seconds": { "type": ["integer", "null"], "example": 30 }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "Povijest" },
+          "slug": { "type": "string", "example": "povijest" },
+          "description": { "type": ["string", "null"] },
+          "published_count": { "type": "integer", "example": 2 }
+        }
+      },
+      "PageMeta": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer", "example": 1 },
+          "per_page": { "type": "integer", "example": 10 },
+          "total": { "type": "integer", "example": 8 },
+          "pages": { "type": "integer", "example": 1 },
+          "sort": { "type": "string", "example": "najnoviji" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["status", "message"],
+            "properties": {
+              "status": { "type": "integer", "example": 400 },
+              "message": { "type": "string", "example": "Podaci nisu ispravni." },
+              "details": {
+                "type": "object",
+                "description": "Pogreške po poljima (samo kad se odnose na pojedina polja)",
+                "additionalProperties": { "type": "string" },
+                "example": { "title": "title mora imati najmanje 3 znakova." }
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": { "description": "Neispravan JSON, neispravni podaci (JSON Schema) ili neispravan parametar", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "Token nedostaje, neispravan je ili je račun deaktiviran", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "Nema ovlasti (npr. uloga korisnik ili tuđi kviz)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "Zapis ne postoji ili nije objavljen", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "TooLarge": { "description": "Tijelo zahtjeva je veće od 1 MB", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "UnsupportedMediaType": { "description": "Tijelo zahtjeva nije application/json", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quiz-create.schema.json",
+  "title": "Novi kviz (POST /api/v1/kvizovi)",
+  "description": "Tijelo zahtjeva za stvaranje kviza. Kviz se uvijek sprema kao nacrt.",
+  "type": "object",
+  "required": ["title", "summary", "category_id"],
+  "additionalProperties": false,
+  "properties": {
+    "title":              { "type": "string", "minLength": 3, "maxLength": 150 },
+    "summary":            { "type": "string", "minLength": 10, "maxLength": 300 },
+    "category_id":        { "type": "integer", "minimum": 1 },
+    "content":            { "type": ["string", "null"], "maxLength": 50000, "description": "HTML; sanitizira se na poslužitelju" },
+    "keywords":           { "type": ["string", "null"], "maxLength": 255 },
+    "time_limit_seconds": { "type": ["integer", "null"], "minimum": 60, "maximum": 10800 }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quiz-update.schema.json",
+  "title": "Izmjena kviza (PATCH /api/v1/kvizovi/{id})",
+  "description": "Šalju se samo polja koja se mijenjaju.",
+  "type": "object",
+  "minProperties": 1,
+  "additionalProperties": false,
+  "properties": {
+    "title":              { "type": "string", "minLength": 3, "maxLength": 150 },
+    "summary":            { "type": "string", "minLength": 10, "maxLength": 300 },
+    "category_id":        { "type": "integer", "minimum": 1 },
+    "content":            { "type": ["string", "null"], "maxLength": 50000 },
+    "keywords":           { "type": ["string", "null"], "maxLength": 255 },
+    "time_limit_seconds": { "type": ["integer", "null"], "minimum": 60, "maximum": 10800 },
+    "status":             { "enum": ["draft", "published", "withdrawn"] }
+  }
+}
