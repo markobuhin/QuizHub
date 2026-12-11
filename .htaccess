@@ -1,0 +1,13 @@
+# Korijen projekta nije javan: svi zahtjevi preusmjeravaju se u public/.
+# Tako se ne mogu preuzeti .env (tajne), baza, izvorni kod ni ostale datoteke izvan public/.
+Options -Indexes
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+# %1 = putanja do mape projekta (npr. /QuizHub/), radi u bilo kojoj podmapi
+RewriteCond %{REQUEST_URI} !/public/
+RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
+RewriteRule ^(.*)$ %1public/$1 [R=302,L]

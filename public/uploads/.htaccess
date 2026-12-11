@@ -1,0 +1,6 @@
+php_flag engine off
+Options -ExecCGI -Indexes
+RemoveHandler .php .phtml .phar
+<FilesMatch "\.(php|phtml|phar)$">
+    Require all denied
+</FilesMatch>

@@ -1,0 +1,12 @@
+.env
+/vendor/
+/storage/logs/*
+!/storage/logs/.gitkeep
+/public/uploads/*
+!/public/uploads/.gitkeep
+!/public/uploads/.htaccess
+.vscode/
+.DS_Store
+*.zip
+/storage/cache/*
+!/storage/cache/.gitkeep
