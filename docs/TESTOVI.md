@@ -1,0 +1,116 @@
+# Pregled provedenih testova
+
+Testirano 10. 12. 2026. na PHP 8.2.0 i MariaDB 10.4.27 (XAMPP), s testnim podacima iz `database/seed.sql`.
+Ručni scenariji provedeni su preko preglednika i cURL-a.
+
+## Automatizirani testovi
+
+```bash
+php tests/run.php
+```
+30 provjera poslovne logike koje ne trebaju bazu:
+- bodovanje sve tri vrste pitanja, uključujući pokušaj podmetanja ID-a odgovora iz drugog pitanja
+- JSON Schema s valjanim i nevaljanim primjerom
+- XML izlaz API-ja
+- sanitizacija HTML-a
+
+Rezultat: **Prošlo: 30, palo: 0**.
+
+## Scenariji iz uputa (pogl. 13)
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 1 | Registracija s valjanim podacima | račun s ulogom *user*, prijava, preusmjeravanje na profil | ✅ 302 → `/profil`, uloga `user` |
+| 2 | Registracija s nevaljanim podacima (kratko ime, loš e-mail, slaba lozinka, lozinke se ne podudaraju) | 422 i poruka uz svako polje | ✅ 422, 4 poruke uz polja |
+| 3 | Registracija s postojećim e-mailom | odbijeno | ✅ „Račun s tom e-mail adresom već postoji.” |
+| 4 | Prijava ispravnom lozinkom | prijava, novi ID sesije | ✅ 302 → `/` |
+| 5 | Prijava pogrešnom lozinkom | odbijeno, poruka ne otkriva postoji li e-mail | ✅ 401 „Neispravan e-mail ili lozinka.” |
+| 6 | Prijava deaktiviranim računom | odbijeno | ✅ 401 „Vaš račun je deaktiviran…” |
+| 7 | Pristup administraciji bez prijave | preusmjeravanje na prijavu | ✅ 302 → `/prijava` |
+| 8 | Kreator otvara ili šalje izmjenu tuđeg kviza (web) | 403 | ✅ 403 (GET i POST) |
+| 9 | Kreator mijenja tuđi kviz preko API-ja | 403 | ✅ 403 „Možete mijenjati samo vlastite kvizove.” |
+| 10 | Korisnik pokušava promijeniti vlastitu ulogu (`POST /admin/korisnici/3/uloga`) | 403, uloga nepromijenjena | ✅ 403 |
+| 11 | Korisnik šalje `role_id=3` u obrascu profila | polje se ignorira | ✅ uloga ostaje `user` |
+| 12 | Stvaranje, uređivanje, objava, povlačenje i brisanje kviza | sve radi; objava bez odobrenih pitanja odbijena | ✅ (web i API: 201, 200, 400 za objavu bez pitanja, 204) |
+| 13 | Javni dohvat neobjavljenog kviza (web i API) | 404 | ✅ `/kvizovi/4` → 404, `GET /api/v1/kvizovi/4` → 404 |
+| 14 | Javni dohvat obavijesti koja je nacrt | 404 (administrator vidi pregled) | ✅ 404 / admin 200 |
+| 15 | Pretraživanje bez rezultata | poruka „Nema rezultata” | ✅ |
+| 15a | Pretraživanje po nazivu kategorije (`?q=znanost`, web i API) | svi kvizovi iz kategorije Znanost | ✅ 3 kviza (prije popravka samo 1, jer se naziv kategorije nije pretraživao) |
+| 16 | API: nevaljani podaci (`docs/examples/quiz-invalid.json`) | 400 s greškom po polju | ✅ 400, 5 grešaka |
+| 17 | API: neispravan JSON / krivi Content-Type | 400 / 415 | ✅ |
+| 18 | API: izmjena bez tokena / s neispravnim tokenom | 401 | ✅ 401 (oba slučaja) |
+| 19 | API: nepostojeći zapis / putanja / metoda | 404 / 404 / 405 | ✅ |
+| 20 | API: neispravan parametar straničenja (`?page=abc`) | 400 | ✅ |
+| 21 | Nedostupnost vanjskog API-ja (`TRIVIA_MOCK=timeout`, `error`, `invalid`) | razumljiva poruka, aplikacija radi dalje | ✅ 502 s porukom; kategorije iz spremljenih podataka uz napomenu |
+| 22 | Prijenos nedopuštene datoteke (PHP kod preimenovan u `.jpg`) | odbijeno prema stvarnom tipu | ✅ 422 „Dopuštene su samo JPG, PNG i WebP slike.” |
+| 23 | Prikaz na mobilnom uređaju | sučelje se prilagođava širini | ⬜ provjeriti ručno (DevTools → Toggle device toolbar, 375 px) |
+
+## Dodatni scenariji (rješavanje kvizova)
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 24 | Rješavanje kviza sa sve tri vrste pitanja, odgovor „  ROMA ” za „Rim” | 3/3, 100 % | ✅ |
+| 25 | Dvostruka predaja istog pokušaja | drugi put odbijeno, rezultat se ne mijenja | ✅ „Ovaj pokušaj je već predan.” |
+| 26 | Predaja nakon isteka vremena (kviz s ograničenjem 2 min) | odgovori se ne priznaju, vrijeme = ograničenje | ✅ 0/3, „2 min 0 s” |
+| 27 | Otvaranje tuđeg pokušaja | 403 | ✅ |
+| 28 | Pokretanje nacrta kviza | 404 | ✅ |
+| 29 | POST bez CSRF tokena | 403 i poruka „Sesija je istekla” | ✅ 403 (prvotni 419 Apache je pretvarao u 500, ispravljeno) |
+| 30 | Neprijavljeni korisnik na stranici kviza | gumb „Prijavite se za rješavanje” | ✅ |
+| 31 | Ispravnost odgovora u HTML-u prije predaje | ne smije postojati | ✅ (`is_correct` se ne šalje) |
+| 32 | XSS u sadržaju obavijesti (`<img onerror>`, `<script>`) | uklonjeno | ✅ |
+| 33 | Uvoz iz Open Trivia DB: ponovni zahtjev unutar 5 s | zahtjev se ne šalje, poruka o čekanju | ✅ |
+| 34 | Korisnik otvara uvoz pitanja / kreator uvozi u tuđi kviz | 403 | ✅ |
+| 35 | Dohvat `.env`, `database/seed.sql`, `src/*.php` preko Apachea | 403 | ✅ 403 |
+| 36 | Cijeli tijek preko XAMPP Apachea (prijava, rješavanje, API s Bearer tokenom, uvoz pitanja) | radi | ✅ |
+| 37 | Obavijesti: pretraga (`?q=kviz`), filtar (`?kategorija=2`), oboje zajedno, pojam bez rezultata | 8 / 2 / 1 / „Nema rezultata”; nacrt se ne broji | ✅ 8, 2, 1, 0 |
+| 38 | Obavijesti: straničenje uz aktivan filtar | poveznice stranica zadržavaju `q` i `kategorija` | ✅ |
+| 39 | Spremanje obavijesti s nepostojećom kategorijom (`category_id=999`) | 422, poruka uz polje | ✅ 422 |
+
+## Prijatelji i osobne obavijesti
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 40 | *korisnik* prihvaća zahtjev od *korisnik2* | prijatelji; *korisnik2* dobiva obavijest „korisnik je prihvatio…” | ✅ |
+| 41 | Administrator odobrava zahtjev za kreatora (*korisnik2*) | *korisnik2*: „Postali ste kreator!”; njegov prijatelj *korisnik*: „Vaš prijatelj korisnik2 postao je kreator.” | ✅ |
+| 42 | *kreator* prvi put objavljuje kviz | njegov prijatelj *korisnik* dobiva obavijest s poveznicom na kviz | ✅ |
+| 43 | Isti kviz se povuče pa ponovno objavi | nova obavijest se ne šalje | ✅ |
+| 44 | Broj nepročitanih u izborniku; otvaranje „Mojih obavijesti” | broj (npr. 3) nestaje nakon otvaranja, nove su istaknute | ✅ |
+| 45 | Zahtjev samom sebi / nepostojećem / deaktiviranom korisniku / postojećem prijatelju / dvaput istom | odbijeno s porukom; deaktivirani se ponaša kao nepostojeći | ✅ |
+| 46 | Zahtjev korisniku koji je meni već poslao zahtjev | automatski prihvaćeno | ✅ |
+| 47 | Uklanjanje tuđeg prijateljstva (ID para u kojem korisnik ne sudjeluje) | odbijeno, zapis ostaje | ✅ „Zapis ne postoji.” |
+| 48 | „Dodaj za prijatelja” na stranici kviza; `back=//evil.com` | povratak na kviz; vanjska adresa se ne prihvaća | ✅ |
+| 49 | `/prijatelji` i `/moje-obavijesti` bez prijave | preusmjeravanje na prijavu | ✅ 302 → `/prijava` |
+
+## Ocjene, izazovi, statistika, kviz dana, tamni način
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 50 | Ocjena kviza koji korisnik nije riješio | odbijeno | ✅ „Kviz možete ocijeniti tek kad ga riješite.” |
+| 51 | Ocjena izvan 1–5 (`rating=7`) | odbijeno | ✅ „Odaberite ocjenu od 1 do 5.” |
+| 52 | Ponovna ocjena istog kviza | postojeća se mijenja (jedinstveni ključ), ne nastaje nova | ✅ „Ocjena je izmijenjena.” |
+| 53 | Komentar `<script>alert(1)</script>` | prikazan kao tekst (escapiran) | ✅ |
+| 54 | Brisanje tuđe ocjene (korisnik) / administrator briše bilo koju | 403 / obrisano | ✅ 403 / 302 |
+| 55 | Sortiranje `?sort=ocjena`, `?sort=popularni` (web i API); `?sort=x` u API-ju | ispravan redoslijed; 400 | ✅ |
+| 56 | Izazov prijatelju na riješeni kviz | izazvani dobiva obavijest i broj u izborniku | ✅ |
+| 57 | Isti izazov dvaput / izazov ne-prijatelju / izazov bez vlastitog rješavanja | odbijeno s porukom | ✅ |
+| 58 | Izazvani rješava kviz | izazov zatvoren; na rezultatu usporedba i pobjednik; izazivač dobiva obavijest s ishodom | ✅ |
+| 59 | Odbijanje izazova / odbijanje tuđeg izazova | izazivač obaviješten / odbijeno | ✅ |
+| 60 | Statistika kao administrator / kao korisnik | 200 / 403 | ✅ |
+| 61 | Kviz dana bez odabira administratora | automatski izbor, mijenja se u ponoć | ✅ |
+| 62 | Tamni način: gumb u zaglavlju, pamti se nakon osvježavanja; bez izbora prati postavku sustava | sve stranice čitljive, grafovi u boji za tamnu podlogu | ✅ (snimke zaslona provjerene) |
+| 63 | Boja grafova (`#4f46e5` svijetlo, `#8b85f7` tamno) | kontrast prema podlozi ≥ 3:1 | ✅ provjereno skriptom za validaciju palete |
+
+## Kviz dana (odabir administratora i prijedlozi kreatora)
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 64 | Obrazac kviza (kreator) | nema polja za datum kviza dana; ima „Predloži za kviz dana” | ✅ |
+| 65 | Kreator predlaže svoj objavljeni kviz | prijedlog spremljen, svi administratori dobivaju obavijest, u izborniku broj prijedloga | ✅ |
+| 66 | Prijedlog nacrta / ponovni prijedlog dok prvi čeka / prijedlog tuđeg kviza | odbijeno / odbijeno / 403 | ✅ |
+| 67 | Kreator ili korisnik otvara `/admin/kviz-dana` ili šalje POST za postavljanje | 403 | ✅ 403 |
+| 68 | Admin odobrava prijedlog za 13.12. | kviz u rasporedu, prijedlog zatvoren (transakcija), kreator obaviješten; ponovno odobravanje odbijeno | ✅ |
+| 69 | Admin odbija prijedlog | kreator obaviješten, na stranici kviza piše „nije odabran” i može predložiti ponovno | ✅ |
+| 70 | Admin ručno postavlja kviz; zamjena za isti dan; prošli datum; nacrt; neispravan datum | postavljeno / zamijenjeno uz poruku / odbijeno / odbijeno / odbijeno | ✅ |
+| 71 | „Vrati na automatski” | taj dan opet bira rotacija | ✅ |
+| 72 | Postavljeni kviz kasnije povučen | taj dan prikazuje automatski izbor, raspored to označava | ✅ |
+| 73 | Početna stranica i API (`is_daily`) | prikazuju kviz koji je postavio admin | ✅ |
