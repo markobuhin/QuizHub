@@ -46,6 +46,7 @@ $router->get('/o-projektu',  [HomeController::class, 'about']);
 // Obavijesti (modul vijesti)
 $router->get('/obavijesti',      [AnnouncementController::class, 'index']);
 $router->get('/obavijesti/{id}', [AnnouncementController::class, 'show']);
+$router->post('/obavijesti/{id}/sakrij', [AnnouncementController::class, 'hide']);
 
 // Prijava i registracija
 $router->get('/registracija', [AuthController::class, 'showRegister']);
@@ -83,6 +84,8 @@ $router->post('/prijatelji/{id}/prihvati',  [FriendController::class, 'accept'])
 $router->post('/prijatelji/{id}/ukloni',    [FriendController::class, 'remove']);
 $router->get('/moje-obavijesti',            [NotificationController::class, 'index']);
 $router->post('/moje-obavijesti/obrisi',    [NotificationController::class, 'clear']);
+$router->post('/moje-obavijesti/{id}/ukloni', [NotificationController::class, 'dismiss']);
+$router->post('/moje-obavijesti/procitano', [NotificationController::class, 'markRead']);
 
 // Zahtjev za ulogu kreatora
 $router->post('/zahtjev-kreator', [CreatorRequestController::class, 'store']);
@@ -97,6 +100,7 @@ $router->post('/upravljanje/kvizovi/{id}/objavi',    [QuizManageController::clas
 $router->post('/upravljanje/kvizovi/{id}/povuci',    [QuizManageController::class, 'withdraw']);
 $router->post('/upravljanje/kvizovi/{id}/obrisi',    [QuizManageController::class, 'destroy']);
 $router->post('/upravljanje/kvizovi/{id}/odobri-sva', [QuestionController::class, 'approveAll']);
+$router->post('/upravljanje/kvizovi/{id}/odobri-odabrana', [QuestionController::class, 'approveSelected']);
 
 // Vanjski servis: uvoz pitanja iz Open Trivia DB
 $router->get('/upravljanje/kvizovi/{id}/uvoz',  [TriviaImportController::class, 'form']);

@@ -46,11 +46,17 @@ function asset(string $path): string
     return url('assets/' . $path) . $version;
 }
 
+/** Putanja trenutne stranice unutar aplikacije, npr. "/kvizovi/3" (bez /QuizHub/public i bez query stringa). */
+function current_path(): string
+{
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    return '/' . trim(substr($path, strlen(base_path())), '/');
+}
+
 /** Je li $path trenutna stranica (ili njezin roditelj), za označavanje aktivne stavke izbornika. */
 function is_current(string $path): bool
 {
-    $current = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-    $current = '/' . trim(substr($current, strlen(base_path())), '/');
+    $current = current_path();
     if ($path === '/') {
         return $current === '/';
     }
@@ -118,6 +124,30 @@ function fmt_date(?string $date, string $format = 'd.m.Y.'): string
 {
     $ts = $date ? strtotime($date) : false;
     return $ts ? date($format, $ts) : '';
+}
+
+/** Relativno vrijeme za kratke prikaze: "upravo", "prije 5 min", "prije 3 h", "jučer", "prije 4 dana", inače datum. */
+function time_ago(?string $date): string
+{
+    $ts = $date ? strtotime($date) : false;
+    if (!$ts) {
+        return '';
+    }
+    $diff = time() - $ts;
+    if ($diff < 60) {
+        return 'upravo';
+    }
+    if ($diff < 3600) {
+        return 'prije ' . intdiv($diff, 60) . ' min';
+    }
+    if ($diff < 86400) {
+        return 'prije ' . intdiv($diff, 3600) . ' h';
+    }
+    $days = intdiv($diff, 86400);
+    if ($days === 1) {
+        return 'jučer';
+    }
+    return $days < 7 ? "prije $days dana" : date('d.m.Y.', $ts);
 }
 
 function slugify(string $text): string

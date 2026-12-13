@@ -56,6 +56,14 @@ final class Notification
             ->execute(['u' => $userId]);
     }
 
+    /** Briše jednu obavijest, ali samo ako pripada tom korisniku (tuđa se ne može obrisati). */
+    public static function deleteOne(int $userId, int $id): bool
+    {
+        $stmt = Database::pdo()->prepare('DELETE FROM notifications WHERE id = :id AND user_id = :u');
+        $stmt->execute(['id' => $id, 'u' => $userId]);
+        return $stmt->rowCount() > 0;
+    }
+
     public static function deleteAll(int $userId): void
     {
         Database::pdo()->prepare('DELETE FROM notifications WHERE user_id = :u')->execute(['u' => $userId]);

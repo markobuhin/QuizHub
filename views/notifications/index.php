@@ -20,6 +20,11 @@
                     <?= e($n['message']) ?>
                 <?php endif; ?>
                 <span class="meta muted"><?= e(fmt_date($n['created_at'], 'd.m.Y. H:i')) ?></span>
+                <form method="post" action="<?= e(url('/moje-obavijesti/' . $n['id'] . '/ukloni')) ?>" class="inline-form notification-dismiss">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="page" value="<?= (int) $pager['page'] ?>">
+                    <button type="submit" class="dismiss-btn" title="Ukloni obavijest" aria-label="Ukloni obavijest: <?= e($n['message']) ?>">&times;</button>
+                </form>
             </li>
         <?php endforeach; ?>
     </ul>

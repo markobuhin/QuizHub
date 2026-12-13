@@ -20,17 +20,15 @@ Potrebne PHP ekstenzije (`pdo_mysql`, `mbstring`, `fileinfo`, `curl`, `openssl`,
    `git clone <adresa-repozitorija> C:\xampp\htdocs\QuizHub`.
    Mapa se može zvati i drukčije, jer aplikacija sama prepoznaje svoju putanju.
 2. **Pokrenite XAMPP Control Panel** i kliknite *Start* kod **Apache** i **MySQL**.
-3. **Uvezite bazu.** Otvorite `http://localhost/phpmyadmin`, zatim *Import* i redom uvezite:
-   1. `database/schema.sql` (stvara bazu `quiz_app` i sve tablice)
-   2. `database/seed.sql` (testni korisnici, kategorije, kvizovi, obavijesti)
+3. **Uvezite bazu.** Otvorite `http://localhost/phpmyadmin`, zatim *Import*, odaberite **`database/quiz_app.sql`** i kliknite *Import*.
+   Ta jedna datoteka stvara bazu `quiz_app`, sve tablice s vezama i testne podatke (korisnike, kvizove, prijatelje…).
 
-   Ako želite **stvarne podatke** s izvornog računala (ono što je uneseno ručno), umjesto `seed.sql` uvezite
+   Ako želite **stvarne podatke** s izvornog računala (ono što je uneseno ručno), umjesto `quiz_app.sql` uvezite
    `database/trenutni-podaci.sql`, ako postoji u zipu.
 
    Isto se može napraviti i iz naredbenog retka:
    ```
-   C:\xampp\mysql\bin\mysql -u root < database\schema.sql
-   C:\xampp\mysql\bin\mysql -u root < database\seed.sql
+   C:\xampp\mysql\bin\mysql -u root < database\quiz_app.sql
    ```
 4. **Postavke:** kopirajte datoteku `.env.example` u `.env`. Za XAMPP ne treba ništa mijenjati
    (korisnik `root`, prazna lozinka, baza `quiz_app`).

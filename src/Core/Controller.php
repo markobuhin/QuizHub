@@ -37,6 +37,22 @@ abstract class Controller
         redirect($path);
     }
 
+    /** Zahtjev poslan iz JavaScripta (app.js šalje zaglavlje X-Requested-With: fetch). */
+    protected function isFetch(): bool
+    {
+        return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
+    }
+
+    /**
+     * Povratak na stranicu iz POST polja "back" (npr. iz prozorčića sa zvoncem).
+     * Prihvaća samo lokalnu putanju (zaštita od otvorenog preusmjeravanja), inače ide na $fallback.
+     */
+    protected function redirectBack(string $fallback): never
+    {
+        $back = (string) ($_POST['back'] ?? '');
+        redirect(preg_match('#^/[a-z0-9/_-]*$#i', $back) === 1 ? $back : $fallback);
+    }
+
     /** Autor smije uređivati samo svoje kvizove, administrator sve. */
     protected function canManage(array $quiz): bool
     {

@@ -45,7 +45,27 @@ final class AnnouncementController extends Controller
         if ($item === null || ($item['status'] !== 'published' && !Auth::hasRole('admin'))) {
             $this->notFound();
         }
+        // Pročitana novost više se ne prikazuje u prozorčiću sa zvoncem (na /obavijesti ostaje).
+        if (Auth::check() && $item['status'] === 'published') {
+            Announcement::markSeen((int) Auth::id(), (int) $item['id']);
+        }
         View::render('announcements/show', ['title' => $item['title'], 'item' => $item]);
+    }
+
+    /** ✕ uz novost u prozorčiću: sakrij je iz prozorčića bez otvaranja. */
+    public function hide(string $id): void
+    {
+        Auth::requireLogin();
+        $item = Announcement::find($this->id($id));
+        $ok = $item !== null && $item['status'] === 'published';
+        if ($ok) {
+            Announcement::markSeen((int) Auth::id(), (int) $item['id']);
+        }
+        if ($this->isFetch()) {
+            http_response_code($ok ? 204 : 404);
+            return;
+        }
+        $this->redirectBack('/obavijesti');
     }
 
     // ---------- administracija ----------

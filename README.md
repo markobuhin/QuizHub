@@ -24,11 +24,10 @@ a postoji i zaseban modul **obavijesti**.
 2. U XAMPP Control Panelu pokrenite **Apache** i **MySQL**.
    > Ako Apache ne može pokrenuti port 80, port vjerojatno zauzima IIS. Zaustavite ga naredbom
    > `net stop w3svc` (PowerShell kao administrator) ili u `httpd.conf` promijenite `Listen 80` u `Listen 8080`.
-3. Uvezite bazu: u phpMyAdminu (`http://localhost/phpmyadmin`) → *Import* → redom `database/schema.sql`, pa `database/seed.sql`.
-   Možete i iz naredbenog retka:
+3. Uvezite bazu: u phpMyAdminu (`http://localhost/phpmyadmin`) → *Import* → `database/quiz_app.sql`.
+   Jedna datoteka sadrži strukturu (18 tablica s vezama) i testne podatke. Možete i iz naredbenog retka:
    ```bash
-   C:\xampp\mysql\bin\mysql -u root < database/schema.sql
-   C:\xampp\mysql\bin\mysql -u root < database/seed.sql
+   C:\xampp\mysql\bin\mysql -u root < database/quiz_app.sql
    ```
 4. Kopirajte `.env.example` u `.env`. Zadane vrijednosti odgovaraju XAMPP-u (korisnik `root`, prazna lozinka).
 5. Otvorite `http://localhost/QuizHub/` (automatski preusmjerava na `public/`).
@@ -37,7 +36,7 @@ Bez Apachea (samo za razvoj) možete koristiti PHP-ov ugrađeni poslužitelj: `p
 
 ## Testni računi
 
-Pristupni podaci predaju se kroz LMS. Svi testni računi u `seed.sql` imaju lozinku `Test1234!`
+Pristupni podaci predaju se kroz LMS. Svi testni računi u `quiz_app.sql` imaju lozinku `Test1234!`
 (to su izmišljeni lokalni podaci, nisu produkcijski).
 
 | E-mail | Uloga |
@@ -47,6 +46,13 @@ Pristupni podaci predaju se kroz LMS. Svi testni računi u `seed.sql` imaju lozi
 | korisnik@kviz.test | Registrirani korisnik |
 | korisnik2@kviz.test | Registrirani korisnik (ima zahtjev za ulogu kreatora na čekanju) |
 | neaktivan@kviz.test | Deaktiviran račun (prijava se odbija) |
+| ana@, luka@kviz.test | Kreatori (dodatni računi za prijateljstva) |
+| ivan@, petra@, maja@, tomislav@, ema@, filip@kviz.test | Registrirani korisnici (dodatni računi za prijateljstva) |
+
+Za isprobavanje prijatelja najbolje je prijaviti se kao **korisnik@kviz.test**. Taj račun ima 4 prijatelja
+(kreator, ana, ivan, petra), 4 primljena zahtjeva (korisnik2, luka, maja, tomislav) i 2 poslana zahtjeva (ema, filip).
+Primljene zahtjeve možete prihvatiti ili odbiti, poslane povući, a prijatelje ukloniti. Prijavom kao **ema** ili **filip**
+vidi se druga strana: zahtjev od korisnika čeka njihov odgovor.
 
 ## Korisničke uloge
 
@@ -127,7 +133,7 @@ src/Controllers/  logika zahtjeva; Api/ = vlastiti REST API
 src/Services/     klijent za vanjski servis (Open Trivia DB)
 views/            HTML predlošci
 config/           konfiguracija (čita .env)
-database/         schema.sql, seed.sql
+database/         quiz_app.sql (struktura + testni podaci, jedan uvoz)
 docs/             API.md, openapi.json, ER-dijagram.md, VANJSKI-SERVIS.md, TESTOVI.md, schemas/ (JSON Schema), examples/
 bin/              validate-schema.php (demonstracija provjere JSON Scheme)
 tests/            run.php (automatizirani testovi)

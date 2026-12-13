@@ -69,11 +69,6 @@ final class Validator
         return $this;
     }
 
-    public function fails(): bool
-    {
-        return $this->errors !== [];
-    }
-
     public function errors(): array
     {
         return $this->errors;

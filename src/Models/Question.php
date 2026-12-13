@@ -153,6 +153,31 @@ final class Question
         Database::pdo()->prepare('UPDATE questions SET approved = 1 WHERE quiz_id = :id')->execute(['id' => $quizId]);
     }
 
+    /**
+     * Odobrava odabrana pitanja, ali samo ona koja pripadaju tom kvizu (tuđi ID-jevi se ignoriraju).
+     * @param int[] $ids
+     * @return int broj pitanja koja su stvarno odobrena (već odobrena se ne broje)
+     */
+    public static function approveMany(int $quizId, array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter($ids, static fn (int $id) => $id > 0)));
+        if ($ids === []) {
+            return 0;
+        }
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = Database::pdo()->prepare("UPDATE questions SET approved = 1 WHERE quiz_id = ? AND id IN ($in)");
+        $stmt->execute([$quizId, ...$ids]);
+        return $stmt->rowCount();
+    }
+
+    /** @return int[] ID-jevi odobrenih pitanja kviza (za osvježavanje stranice bez ponovnog učitavanja) */
+    public static function approvedIds(int $quizId): array
+    {
+        $stmt = Database::pdo()->prepare('SELECT id FROM questions WHERE quiz_id = :id AND approved = 1');
+        $stmt->execute(['id' => $quizId]);
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
     public static function delete(int $id): void
     {
         Database::pdo()->prepare('DELETE FROM questions WHERE id = :id')->execute(['id' => $id]);

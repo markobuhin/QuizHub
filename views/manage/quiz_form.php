@@ -88,29 +88,45 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-er
 
 <?php if ($isEdit): ?>
 <?php $total = count($questions); $approved = count(array_filter($questions, static fn ($q) => (int) $q['approved'] === 1)); ?>
-<section class="card">
+<section class="card" id="pitanja" data-questions>
     <div class="page-head">
-        <h2>Pitanja (<?= $approved ?>/<?= $total ?> odobreno)</h2>
+        <h2>Pitanja (<span data-approved-count><?= $approved ?></span>/<span data-total-count><?= $total ?></span> odobreno)</h2>
         <div>
             <a class="btn btn-small" href="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/novo')) ?>">+ Dodaj pitanje</a>
             <a class="btn btn-small btn-secondary" href="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/uvoz')) ?>">Uvezi iz Open Trivia DB</a>
-            <?php if ($total > $approved): ?>
-                <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/odobri-sva')) ?>" class="inline-form">
-                    <?= csrf_field() ?><button type="submit" class="btn btn-small btn-secondary">Odobri sva</button></form>
-            <?php endif; ?>
         </div>
+    </div>
+
+    <?php /* Traka za odobravanje prati scroll (sticky), pa je "Odobri odabrana" uvijek pri ruci.
+             Alati su skriveni kad je sve odobreno (JavaScript ih ponovno prikaže ako se ukloni odobrenje). */ ?>
+    <div class="approval-bar">
+        <div class="approval-tools" data-approval-tools<?= $total > $approved ? '' : ' hidden' ?>>
+            <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/odobri-odabrana')) ?>" id="bulk-approve" class="inline-form js-approval">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-small" data-bulk-button>Odobri odabrana<span data-selected-count></span></button>
+            </form>
+            <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/odobri-sva')) ?>" class="inline-form js-approval">
+                <?= csrf_field() ?><button type="submit" class="btn btn-small btn-secondary">Odobri sva</button>
+            </form>
+            <span class="muted">Označite kvačicom pitanja koja želite odobriti.</span>
+        </div>
+        <p class="approval-status" role="status" aria-live="polite" data-approval-status></p>
     </div>
 
     <?php if ($questions === []): ?>
         <p class="muted">Kviz još nema pitanja.</p>
     <?php endif; ?>
 
-    <?php foreach ($questions as $i => $q): ?>
-        <div class="question-item">
+    <?php foreach ($questions as $i => $q): $isApproved = (int) $q['approved'] === 1; ?>
+        <div class="question-item" id="pitanje-<?= (int) $q['id'] ?>" data-question-id="<?= (int) $q['id'] ?>">
             <p class="meta">
+                <label class="q-select"<?= $isApproved ? ' hidden' : '' ?>>
+                    <input type="checkbox" name="ids[]" value="<?= (int) $q['id'] ?>" form="bulk-approve"<?= $isApproved ? ' disabled' : '' ?>>
+                    <span class="sr-only">Odaberi pitanje <?= $i + 1 ?></span>
+                </label>
                 <strong><?= $i + 1 ?>.</strong>
                 <span class="badge"><?= e(question_type_label($q['type'])) ?></span>
-                <?= (int) $q['approved'] ? '<span class="badge badge-ok">Odobreno</span>' : '<span class="badge badge-warn">Čeka odobrenje</span>' ?>
+                <span class="badge <?= $isApproved ? 'badge-ok' : 'badge-warn' ?>" data-approval-badge><?= $isApproved ? 'Odobreno' : 'Čeka odobrenje' ?></span>
             </p>
             <p><?= e($q['question_text']) ?></p>
             <ul class="answer-list">
@@ -120,10 +136,10 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-er
             </ul>
             <div class="inline-row">
                 <a class="btn btn-small btn-secondary" href="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/' . $q['id'] . '/uredi')) ?>">Uredi</a>
-                <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/' . $q['id'] . '/odobri')) ?>" class="inline-form">
+                <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/' . $q['id'] . '/odobri')) ?>" class="inline-form js-approval">
                     <?= csrf_field() ?>
-                    <input type="hidden" name="approved" value="<?= (int) $q['approved'] ? '0' : '1' ?>">
-                    <button type="submit" class="btn btn-small btn-secondary"><?= (int) $q['approved'] ? 'Ukloni odobrenje' : 'Odobri' ?></button>
+                    <input type="hidden" name="approved" value="<?= $isApproved ? '0' : '1' ?>">
+                    <button type="submit" class="btn btn-small btn-secondary"><?= $isApproved ? 'Ukloni odobrenje' : 'Odobri' ?></button>
                 </form>
                 <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/pitanja/' . $q['id'] . '/obrisi')) ?>" class="inline-form"
                       data-confirm="Obrisati ovo pitanje?">

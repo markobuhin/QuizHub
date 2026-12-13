@@ -52,19 +52,14 @@ $pageScripts = $pageScripts ?? [];
                         </div>
                     </details>
                 <?php endif; ?>
-                <?php
-                $unread = \App\Models\Notification::unreadCount((int) $currentUser['id']);
-                $openChallenges = \App\Models\Challenge::pendingCount((int) $currentUser['id']);
-                ?>
-                <a href="<?= e(url('/moje-obavijesti')) ?>" class="nav-bell" title="Moje obavijesti">
-                    <span aria-hidden="true">🔔</span><span class="sr-only">Moje obavijesti</span><?php if ($unread > 0): ?><span class="count-badge"><?= $unread ?><span class="sr-only"> nepročitanih</span></span><?php endif; ?></a>
+                <?php $openChallenges = \App\Models\Challenge::pendingCount((int) $currentUser['id']); ?>
+                <?php \App\Core\View::partial('notification_panel', ['currentUser' => $currentUser]); ?>
                 <details class="nav-menu nav-user">
                     <summary><?= e($currentUser['username']) ?><?php if ($openChallenges > 0): ?><span class="count-badge"><?= $openChallenges ?><span class="sr-only"> izazova čeka</span></span><?php endif; ?></summary>
                     <div class="nav-menu-list">
                         <a href="<?= e(url('/profil')) ?>">Profil i rezultati</a>
                         <a href="<?= e(url('/prijatelji')) ?>">Prijatelji</a>
                         <a href="<?= e(url('/izazovi')) ?>">Izazovi<?php if ($openChallenges > 0): ?> (<?= $openChallenges ?>)<?php endif; ?></a>
-                        <a href="<?= e(url('/moje-obavijesti')) ?>">Moje obavijesti<?php if ($unread > 0): ?> (<?= $unread ?>)<?php endif; ?></a>
                         <form method="post" action="<?= e(url('/odjava')) ?>">
                             <?= csrf_field() ?>
                             <button type="submit" class="link-button">Odjava</button>

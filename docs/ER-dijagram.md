@@ -1,6 +1,7 @@
 # ER dijagram baze `quiz_app`
 
-GitHub ovaj dijagram prikazuje automatski (Mermaid). Skripta za izradu baze je `database/schema.sql`, a testni podaci su u `database/seed.sql`.
+GitHub ovaj dijagram prikazuje automatski (Mermaid). Baza se stvara jednom skriptom, `database/quiz_app.sql` (1. dio: struktura, 2. dio: testni podaci).
+Isti dijagram nacrta i phpMyAdmin nakon uvoza: baza `quiz_app` → *Više* → *Dizajner*.
 
 ```mermaid
 erDiagram
@@ -11,6 +12,8 @@ erDiagram
     users ||--o{ api_tokens : "posjeduje"
     users ||--o{ announcements : "autor"
     users ||--o{ notifications : "prima"
+    users ||--o{ announcement_reads : "pročitao"
+    announcements ||--o{ announcement_reads : "pročitana"
     users ||--o{ friendships : "šalje"
     users ||--o{ friendships : "prima"
     categories ||--o{ quizzes : "sadrži"
@@ -127,6 +130,11 @@ erDiagram
         datetime updated_at
         datetime published_at
     }
+    announcement_reads {
+        int user_id PK, FK
+        int announcement_id PK, FK
+        datetime read_at
+    }
     notifications {
         int id PK
         int user_id FK
@@ -188,6 +196,7 @@ erDiagram
 | `quizzes` → `daily_quizzes`, `daily_proposals` | **CASCADE** | Obrisani kviz nestaje iz rasporeda i prijedloga; povučeni ostaje zapisan, ali se taj dan bira automatski. |
 | `categories` → `announcements.category_id` | **SET NULL** | Obavijest obrisane kategorije postaje „Općenito”; kategorija s kvizovima ionako se ne može obrisati. |
 | `users` → `api_tokens`, `creator_requests`, `notifications`, `friendships`, `quiz_attempts` | **CASCADE** | Podaci vezani isključivo uz korisnika. |
+| `users`, `announcements` → `announcement_reads` | **CASCADE** | Zapis „korisnik je vidio novost” (skriva je iz prozorčića sa zvoncem) nema smisla bez korisnika ili obavijesti. Složeni primarni ključ (`user_id`, `announcement_id`). |
 
 ## Transakcije
 

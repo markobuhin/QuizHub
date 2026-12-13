@@ -114,4 +114,34 @@ final class Announcement
     {
         Database::pdo()->prepare('DELETE FROM announcements WHERE id = :id')->execute(['id' => $id]);
     }
+    /** Objavljene obavijesti koje korisnik još nije vidio (za karticu "Novosti" u prozorčiću sa zvoncem). */
+    public static function unseenFor(int $userId, int $limit): array
+    {
+        $stmt = Database::pdo()->prepare(
+            self::SELECT . " WHERE a.status = 'published'
+                AND NOT EXISTS (SELECT 1 FROM announcement_reads r WHERE r.announcement_id = a.id AND r.user_id = :u)
+              ORDER BY a.published_at DESC, a.id DESC LIMIT :l"
+        );
+        $stmt->bindValue(':u', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':l', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public static function countUnseen(int $userId): int
+    {
+        $stmt = Database::pdo()->prepare(
+            "SELECT COUNT(*) FROM announcements a WHERE a.status = 'published'
+               AND NOT EXISTS (SELECT 1 FROM announcement_reads r WHERE r.announcement_id = a.id AND r.user_id = :u)"
+        );
+        $stmt->execute(['u' => $userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Označi obavijest viđenom (otvaranje ili ✕ u prozorčiću). Ponovno označavanje ne radi ništa. */
+    public static function markSeen(int $userId, int $announcementId): void
+    {
+        Database::pdo()->prepare('INSERT IGNORE INTO announcement_reads (user_id, announcement_id) VALUES (:u, :a)')
+            ->execute(['u' => $userId, 'a' => $announcementId]);
+    }
 }

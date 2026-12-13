@@ -1,6 +1,6 @@
 # Pregled provedenih testova
 
-Testirano 10. 12. 2026. na PHP 8.2.0 i MariaDB 10.4.27 (XAMPP), s testnim podacima iz `database/seed.sql`.
+Testirano 10. 12. 2026. na PHP 8.2.0 i MariaDB 10.4.27 (XAMPP), s testnim podacima iz `database/quiz_app.sql`.
 Ručni scenariji provedeni su preko preglednika i cURL-a.
 
 ## Automatizirani testovi
@@ -60,7 +60,7 @@ Rezultat: **Prošlo: 30, palo: 0**.
 | 32 | XSS u sadržaju obavijesti (`<img onerror>`, `<script>`) | uklonjeno | ✅ |
 | 33 | Uvoz iz Open Trivia DB: ponovni zahtjev unutar 5 s | zahtjev se ne šalje, poruka o čekanju | ✅ |
 | 34 | Korisnik otvara uvoz pitanja / kreator uvozi u tuđi kviz | 403 | ✅ |
-| 35 | Dohvat `.env`, `database/seed.sql`, `src/*.php` preko Apachea | 403 | ✅ 403 |
+| 35 | Dohvat `.env`, `database/quiz_app.sql`, `src/*.php` preko Apachea | 403 | ✅ 403 |
 | 36 | Cijeli tijek preko XAMPP Apachea (prijava, rješavanje, API s Bearer tokenom, uvoz pitanja) | radi | ✅ |
 | 37 | Obavijesti: pretraga (`?q=kviz`), filtar (`?kategorija=2`), oboje zajedno, pojam bez rezultata | 8 / 2 / 1 / „Nema rezultata”; nacrt se ne broji | ✅ 8, 2, 1, 0 |
 | 38 | Obavijesti: straničenje uz aktivan filtar | poveznice stranica zadržavaju `q` i `kategorija` | ✅ |
@@ -114,3 +114,19 @@ Rezultat: **Prošlo: 30, palo: 0**.
 | 71 | „Vrati na automatski” | taj dan opet bira rotacija | ✅ |
 | 72 | Postavljeni kviz kasnije povučen | taj dan prikazuje automatski izbor, raspored to označava | ✅ |
 | 73 | Početna stranica i API (`is_daily`) | prikazuju kviz koji je postavio admin | ✅ |
+
+## Odobravanje pitanja bez ponovnog učitavanja (14.12.)
+
+Ispitano u pregledniku (Edge, upravljan skriptom preko DevTools protokola) na kvizu s 12 pitanja, od kojih su 2 odobrena, te curlom za varijantu bez JavaScripta.
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 74 | Klik na „Odobri” kod 9. pitanja (stranica scrollana dolje) | oznaka se mijenja u „Odobreno”, gumb u „Ukloni odobrenje”, naslov 3/12; stranica se ne učitava ponovno i ne skače na vrh | ✅ isti URL, scroll sačuvan |
+| 75 | „Ukloni odobrenje” | pitanje opet „Čeka odobrenje” i ponovno dobiva kvačicu | ✅ |
+| 76 | Označene 2 kvačice → „Odobri odabrana (2)” | obje odobrene, poruka „Odobreno pitanja: 2.”, kvačice nestaju, gumb onemogućen dok ništa nije označeno | ✅ |
+| 77 | „Odobri sva” | 12/12, traka s alatima se skriva | ✅ |
+| 78 | Traka „Odobri odabrana” dok se scrolla (računalo i mobitel 390 px) | lijepi se ispod zaglavlja | ✅ |
+| 79 | Grupno odobravanje s ID-jem pitanja iz tuđeg kviza i neispravnim ID-jem | tuđe pitanje se ne mijenja; poruka broji samo stvarno odobrena pitanja | ✅ |
+| 80 | „Odobri odabrana” bez ijedne kvačice | 422 (fetch) / poruka o grešci (bez JS-a) | ✅ |
+| 81 | Bez JavaScripta: „Odobri” / „Odobri odabrana” | preusmjerenje na `…/uredi#pitanje-N` / `…/uredi#pitanja`, korisnik ostaje na istom mjestu | ✅ |
+| 82 | Zahtjev bez CSRF tokena | 403 | ✅ 403 |
