@@ -246,7 +246,7 @@ curl "{BASE}/kategorije?format=xml"
   </item>
  </data>
  <meta>
-  <total>5</total>
+  <total>14</total>
  </meta>
 </response>
 ```

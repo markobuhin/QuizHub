@@ -1,5 +1,5 @@
 <?php if ($item['status'] !== 'published'): ?>
-    <div class="alert alert-warning">Pregled: ova obavijest je nacrt i nije javno vidljiva.</div>
+    <div class="alert alert-warning">Pregled: ova novost je nacrt i nije javno vidljiva.</div>
 <?php endif; ?>
 <article class="card">
     <p class="meta muted"><?= $item['published_at'] ? e(fmt_date($item['published_at'], 'd.m.Y. H:i')) . ' &middot; ' : '' ?><?= e($item['author']) ?>

@@ -24,6 +24,9 @@
 
 <section class="card">
     <h2>Pregled odgovora</h2>
+    <?php if ($questions === []): ?>
+        <p class="muted">Za ovaj pokušaj nisu spremljeni pojedinačni odgovori (npr. pokušaj iz testnih podataka).</p>
+    <?php endif; ?>
     <?php foreach ($questions as $i => $q):
         $row = $answers[(int) $q['id']];
         $given = $row['given'] ?? null;

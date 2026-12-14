@@ -32,7 +32,7 @@ $pageScripts = $pageScripts ?? [];
         <nav class="nav" aria-label="Glavni izbornik">
             <a href="<?= e(url('/')) ?>"<?= nav_attr('/') ?>>Početna</a>
             <a href="<?= e(url('/kvizovi')) ?>"<?= nav_attr('/kvizovi') ?>>Kvizovi</a>
-            <a href="<?= e(url('/obavijesti')) ?>"<?= nav_attr('/obavijesti') ?>>Obavijesti</a>
+            <a href="<?= e(url('/obavijesti')) ?>"<?= nav_attr('/obavijesti') ?>>Novosti</a>
             <a href="<?= e(url('/o-projektu')) ?>"<?= nav_attr('/o-projektu') ?>>O projektu</a>
             <?php if ($currentUser): ?>
                 <?php if (Auth::hasRole('creator', 'admin')): ?>
@@ -48,7 +48,7 @@ $pageScripts = $pageScripts ?? [];
                             <a href="<?= e(url('/admin/korisnici')) ?>">Korisnici</a>
                             <a href="<?= e(url('/admin/zahtjevi')) ?>">Zahtjevi za kreatora</a>
                             <a href="<?= e(url('/admin/kategorije')) ?>">Kategorije</a>
-                            <a href="<?= e(url('/admin/obavijesti')) ?>">Obavijesti (uređivanje)</a>
+                            <a href="<?= e(url('/admin/obavijesti')) ?>">Novosti (uređivanje)</a>
                         </div>
                     </details>
                 <?php endif; ?>
@@ -88,10 +88,10 @@ $pageScripts = $pageScripts ?? [];
 <footer class="site-footer">
     <div class="container footer-inner">
         <span class="brand brand-small"><?= e(config('app.name')) ?></span>
-        <span>&copy; <?= date('Y') ?> &middot; projekt iz kolegija Napredne PHP tehnologije</span>
+        <span>&copy; <?= date('Y') ?></span>
         <span class="footer-links">
             <a href="<?= e(url('/kvizovi')) ?>">Kvizovi</a>
-            <a href="<?= e(url('/obavijesti')) ?>">Obavijesti</a>
+            <a href="<?= e(url('/obavijesti')) ?>">Novosti</a>
             <a href="<?= e(url('/o-projektu')) ?>">O projektu</a>
             <a href="<?= e(url('/api/docs')) ?>">API</a>
         </span>

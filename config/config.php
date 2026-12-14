@@ -22,7 +22,4 @@ return [
         'timeout'  => (int) Env::get('TRIVIA_TIMEOUT', '8'),
         'mock'     => Env::get('TRIVIA_MOCK', ''),
     ],
-    'gemini' => [
-        'api_key' => Env::get('GEMINI_API_KEY', ''),
-    ],
 ];

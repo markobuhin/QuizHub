@@ -1,4 +1,4 @@
-<h1>Obavijesti</h1>
+<h1>Novosti</h1>
 
 <form method="get" action="<?= e(url('/obavijesti')) ?>" class="filter-bar">
     <div>
@@ -20,12 +20,12 @@
     </div>
 </form>
 
-<p class="muted">Pronađeno obavijesti: <?= (int) $pager['total'] ?></p>
+<p class="muted">Pronađeno novosti: <?= (int) $pager['total'] ?></p>
 
 <?php if ($items === []): ?>
     <div class="card empty">
         <p><strong>Nema rezultata.</strong>
-        <?= ($q !== '' || $categoryId !== null) ? 'Pokušajte s drugim ključnim riječima ili kategorijom.' : 'Trenutno nema objavljenih obavijesti.' ?></p>
+        <?= ($q !== '' || $categoryId !== null) ? 'Pokušajte s drugim ključnim riječima ili kategorijom.' : 'Trenutno nema objavljenih novosti.' ?></p>
     </div>
 <?php else: ?>
     <?php foreach ($items as $a): ?>

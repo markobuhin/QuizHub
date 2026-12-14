@@ -1,6 +1,6 @@
 # QuizHub: platforma za izradu i rješavanje kvizova
 
-Web aplikacija u PHP-u i MySQL-u. Semestralni projekt iz kolegija **Napredno web projektiranje web servisa**.
+Web aplikacija u PHP-u i MySQL-u. Semestralni projekt iz kolegija **Napredno web programiranje servisa**.
 
 Kreatori objavljuju kvizove, a registrirani korisnici ih rješavaju (po potrebi uz vremensko ograničenje)
 i natječu se na rang listama. Ulogu kreatora korisnik dobiva tek kad je administrator odobri.
@@ -88,7 +88,7 @@ Ovlasti se provjeravaju na poslužitelju za svaku radnju i za svaki zapis. Kreat
   - netko pošalje ili prihvati zahtjev za prijateljstvo
   - administrator odobri ili odbije zahtjev za kreatora (korisniku), a kod odobrenja i svim njegovim prijateljima („prijatelj je postao kreator”)
   - prijatelj prvi put objavi kviz (na webu ili preko API-ja); ponovna objava nakon povlačenja ne šalje novu obavijest
-- javne „Obavijesti” (vijesti koje piše administrator) odvojene su od osobnih: osobne vidi samo njihov primatelj
+- javne „Novosti” (vijesti koje piše administrator, u izborniku „Novosti”) odvojene su od osobnih: osobne vidi samo njihov primatelj
 
 **Rješavanje kvizova:**
 - tri vrste pitanja: jedan točan odgovor, više točnih odgovora, nadopunjavanje (bez razlike velikih i malih slova)
@@ -176,6 +176,21 @@ Pregled ručnih i API scenarija s očekivanim i dobivenim rezultatima: [docs/TES
 - pogreške se zapisuju u `storage/logs/app.log`, a korisnik vidi opću poruku (API vraća JSON 500 bez detalja)
 - XML se samo generira (`XMLWriter`), ne parsira, pa nema rizika od vanjskih entiteta (XXE)
 - na javnoj instalaciji obavezno koristiti HTTPS i `APP_DEBUG=false`
+
+## Ograničenja i moguće nadogradnje
+
+**Ograničenje:** uvoz pitanja iz vanjskog servisa Open Trivia DB moguć je samo po unaprijed zadanim kategorijama
+servisa (24) i težini, a pitanja su na engleskom jeziku. Servis ne podržava pretragu, pa nije moguće dohvatiti
+pitanja o proizvoljnoj temi zadanoj ključnim riječima.
+
+**Moguća nadogradnja:** generiranje pitanja pomoću jezičnog modela (npr. Google Gemini API). Kreator bi upisao
+ključne riječi, broj pitanja i težinu, a model bi sastavio pitanja s ponuđenim odgovorima na hrvatskom jeziku.
+Pitanja bi se, kao i kod uvoza iz Open Trivia DB, spremala kao neodobrena, jer jezični model može pogriješiti.
+
+Ova mogućnost je izrađena i testirana, ali je svjesno izostavljena: zahtijeva osobni API ključ, a ključ se ne smije
+objaviti u javnom repozitoriju, pa bi ga svaka osoba koja pokreće aplikaciju (član tima, nastavnik) morala sama izraditi.
+Besplatni servisi bez ključa nemaju jamstvo dostupnosti. U produkciji bi rješenje bio jedan ključ na poslužitelju,
+zajednički za sve korisnike, a Open Trivia DB ostaje servis koji radi svima bez ikakvog podešavanja.
 
 ## Korišteni AI alati
 

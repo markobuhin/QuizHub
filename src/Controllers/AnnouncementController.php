@@ -13,7 +13,7 @@ use App\Models\Announcement;
 use App\Models\Category;
 use App\Models\Quiz;
 
-/** Obavijesti: javni popis i detalj te administracija (samo administrator). */
+/** Novosti (javne obavijesti): javni popis i detalj te administracija (samo administrator). */
 final class AnnouncementController extends Controller
 {
     private const PER_PAGE = 5;
@@ -29,7 +29,7 @@ final class AnnouncementController extends Controller
 
         $pager = Paginator::make(Announcement::countPublished($search, $categoryId), self::PER_PAGE);
         View::render('announcements/index', [
-            'title'      => 'Obavijesti',
+            'title'      => 'Novosti',
             'items'      => Announcement::published(self::PER_PAGE, $pager['offset'], $search, $categoryId),
             'categories' => Category::all(),
             'q'          => $search,
@@ -75,7 +75,7 @@ final class AnnouncementController extends Controller
         Auth::requireRole('admin');
         $pager = Paginator::make(Announcement::countAll(), 10);
         View::render('admin/announcements', [
-            'title' => 'Obavijesti',
+            'title' => 'Novosti',
             'items' => Announcement::all(10, $pager['offset']),
             'pager' => $pager,
         ]);
@@ -99,9 +99,9 @@ final class AnnouncementController extends Controller
         $id = Announcement::create((int) Auth::id(), $data['title'], $data['content'], $data['quiz_id'], $data['category_id']);
         if (post('publish') === '1') {
             Announcement::setStatus($id, 'published');
-            $this->back('success', 'Obavijest je objavljena.', self::ADMIN);
+            $this->back('success', 'Novost je objavljena.', self::ADMIN);
         }
-        $this->back('success', 'Obavijest je spremljena kao nacrt.', self::ADMIN . "/$id/uredi");
+        $this->back('success', 'Novost je spremljena kao nacrt.', self::ADMIN . "/$id/uredi");
     }
 
     public function edit(string $id): void
@@ -132,21 +132,21 @@ final class AnnouncementController extends Controller
     {
         $item = $this->adminItem($id);
         Announcement::setStatus((int) $item['id'], 'published');
-        $this->back('success', 'Obavijest je objavljena.', self::ADMIN);
+        $this->back('success', 'Novost je objavljena.', self::ADMIN);
     }
 
     public function unpublish(string $id): void
     {
         $item = $this->adminItem($id);
         Announcement::setStatus((int) $item['id'], 'draft');
-        $this->back('success', 'Obavijest je povučena iz javnog prikaza.', self::ADMIN);
+        $this->back('success', 'Novost je povučena iz javnog prikaza.', self::ADMIN);
     }
 
     public function destroy(string $id): void
     {
         $item = $this->adminItem($id);
         Announcement::delete((int) $item['id']);
-        $this->back('success', 'Obavijest je obrisana.', self::ADMIN);
+        $this->back('success', 'Novost je obrisana.', self::ADMIN);
     }
 
     private function adminItem(string $id): array
@@ -203,7 +203,7 @@ final class AnnouncementController extends Controller
     private function renderForm(?array $item, array $form, array $errors): void
     {
         View::render('admin/announcement_form', [
-            'title'   => $item ? 'Uredi obavijest' : 'Nova obavijest',
+            'title'   => $item ? 'Uredi novost' : 'Nova novost',
             'item'    => $item,
             'form'    => $form,
             'errors'  => $errors,

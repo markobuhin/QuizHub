@@ -1,5 +1,5 @@
 <h1>Prijatelji</h1>
-<p class="muted">Kad prijatelj postane kreator ili objavi novi kviz, dobit ćete obavijest u <a href="<?= e(url('/moje-obavijesti')) ?>">Mojim obavijestima</a>.</p>
+<p class="muted">Kad prijatelj postane kreator ili objavi novi kviz, dobit ćete obavijest u zvoncu 🔔 u zaglavlju (<a href="<?= e(url('/moje-obavijesti')) ?>">sve obavijesti</a>).</p>
 
 <form method="post" action="<?= e(url('/prijatelji')) ?>" class="card filter-bar">
     <?= csrf_field() ?>

@@ -8,13 +8,14 @@ Ručni scenariji provedeni su preko preglednika i cURL-a.
 ```bash
 php tests/run.php
 ```
-30 provjera poslovne logike koje ne trebaju bazu:
+33 provjere poslovne logike koje ne trebaju bazu:
 - bodovanje sve tri vrste pitanja, uključujući pokušaj podmetanja ID-a odgovora iz drugog pitanja
 - JSON Schema s valjanim i nevaljanim primjerom
 - XML izlaz API-ja
 - sanitizacija HTML-a
+- svaka API ruta dokumentirana u OpenAPI specifikaciji
 
-Rezultat: **Prošlo: 30, palo: 0**.
+Rezultat: **Prošlo: 33, palo: 0**.
 
 ## Scenariji iz uputa (pogl. 13)
 
@@ -43,7 +44,7 @@ Rezultat: **Prošlo: 30, palo: 0**.
 | 20 | API: neispravan parametar straničenja (`?page=abc`) | 400 | ✅ |
 | 21 | Nedostupnost vanjskog API-ja (`TRIVIA_MOCK=timeout`, `error`, `invalid`) | razumljiva poruka, aplikacija radi dalje | ✅ 502 s porukom; kategorije iz spremljenih podataka uz napomenu |
 | 22 | Prijenos nedopuštene datoteke (PHP kod preimenovan u `.jpg`) | odbijeno prema stvarnom tipu | ✅ 422 „Dopuštene su samo JPG, PNG i WebP slike.” |
-| 23 | Prikaz na mobilnom uređaju | sučelje se prilagođava širini | ⬜ provjeriti ručno (DevTools → Toggle device toolbar, 375 px) |
+| 23 | Prikaz na mobilnom uređaju | sučelje se prilagođava širini | ✅ Edge, emulacija mobitela 390 px: početna, detalj kviza, novosti i uređivanje kviza (ljepljiva traka za odobravanje); preporuka je provjeriti i na stvarnom mobitelu |
 
 ## Dodatni scenariji (rješavanje kvizova)
 
@@ -62,8 +63,8 @@ Rezultat: **Prošlo: 30, palo: 0**.
 | 34 | Korisnik otvara uvoz pitanja / kreator uvozi u tuđi kviz | 403 | ✅ |
 | 35 | Dohvat `.env`, `database/quiz_app.sql`, `src/*.php` preko Apachea | 403 | ✅ 403 |
 | 36 | Cijeli tijek preko XAMPP Apachea (prijava, rješavanje, API s Bearer tokenom, uvoz pitanja) | radi | ✅ |
-| 37 | Obavijesti: pretraga (`?q=kviz`), filtar (`?kategorija=2`), oboje zajedno, pojam bez rezultata | 8 / 2 / 1 / „Nema rezultata”; nacrt se ne broji | ✅ 8, 2, 1, 0 |
-| 38 | Obavijesti: straničenje uz aktivan filtar | poveznice stranica zadržavaju `q` i `kategorija` | ✅ |
+| 37 | Novosti: pretraga (`?q=kviz`), filtar (`?kategorija=2`), oboje zajedno, pojam bez rezultata | 8 / 2 / 1 / „Nema rezultata”; nacrt se ne broji | ✅ 8, 2, 1, 0 |
+| 38 | Novosti: straničenje uz aktivan filtar | poveznice stranica zadržavaju `q` i `kategorija` | ✅ |
 | 39 | Spremanje obavijesti s nepostojećom kategorijom (`category_id=999`) | 422, poruka uz polje | ✅ 422 |
 
 ## Prijatelji i osobne obavijesti

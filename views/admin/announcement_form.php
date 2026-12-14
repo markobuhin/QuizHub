@@ -6,7 +6,7 @@ $pageScripts = ['https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js', as
 $err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-error">' . e($errors[$k]) . '</p>' : '';
 ?>
 <div class="page-head">
-    <h1><?= $isEdit ? 'Uredi obavijest' : 'Nova obavijest' ?></h1>
+    <h1><?= $isEdit ? 'Uredi novost' : 'Nova novost' ?></h1>
     <?php if ($isEdit): ?><span class="badge badge-<?= e($item['status']) ?>"><?= $item['status'] === 'published' ? 'Objavljeno' : 'Nacrt' ?></span><?php endif; ?>
 </div>
 <p><a href="<?= e(url('/admin/obavijesti')) ?>">&larr; Sve obavijesti</a></p>

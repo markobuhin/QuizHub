@@ -1,9 +1,9 @@
 <div class="page-head">
-    <h1>Obavijesti</h1>
+    <h1>Novosti</h1>
     <a class="btn" href="<?= e(url('/admin/obavijesti/nova')) ?>">+ Nova obavijest</a>
 </div>
 <?php if ($items === []): ?>
-    <div class="card empty"><p>Još nema obavijesti.</p></div>
+    <div class="card empty"><p>Još nema novosti.</p></div>
 <?php else: ?>
 <div class="table-wrap">
 <table class="table">
@@ -23,7 +23,7 @@
                     <?= csrf_field() ?><button type="submit" class="link-button"><?= $pub ? 'Povuci' : 'Objavi' ?></button>
                 </form>
                 <form method="post" action="<?= e(url('/admin/obavijesti/' . $a['id'] . '/obrisi')) ?>" class="inline-form"
-                      data-confirm="Trajno obrisati obavijest &quot;<?= e($a['title']) ?>&quot;?">
+                      data-confirm="Trajno obrisati novost &quot;<?= e($a['title']) ?>&quot;?">
                     <?= csrf_field() ?><button type="submit" class="link-button danger">Obriši</button>
                 </form>
             </td>

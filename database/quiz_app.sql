@@ -28,6 +28,8 @@
 -- #####################################################################
 CREATE DATABASE IF NOT EXISTS quiz_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE quiz_app;
+-- Uvoz iz naredbenog retka inače može krivo pročitati hrvatska slova (č, ć, ž, š, đ).
+SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS announcement_reads, daily_quizzes, daily_proposals, challenges, quiz_ratings, attempt_answers, quiz_attempts, answers, questions, notifications,
@@ -337,7 +339,16 @@ INSERT INTO categories (id, name, slug, description) VALUES
  (2, 'Geografija',      'geografija',     'Drzave, gradovi, rijeke i planine'),
  (3, 'Znanost',         'znanost',        'Fizika, kemija, biologija, astronomija'),
  (4, 'Film i glazba',   'film-i-glazba',  'Filmovi, serije i glazba'),
- (5, 'Prazna kategorija','prazna',        'Kategorija bez kvizova (za test brisanja)');
+ (5, 'Prazna kategorija','prazna',        'Kategorija bez kvizova (za test brisanja)'),
+ (6, 'Sport',                  'sport',                  'Nogomet, košarka, olimpijske igre i poznati sportaši'),
+ (7, 'Umjetnost',              'umjetnost',              'Slikarstvo, kiparstvo, arhitektura i umjetnici'),
+ (8, 'Književnost',            'knjizevnost',            'Pisci, poznate knjige i književni likovi'),
+ (9, 'Tehnologija i računala', 'tehnologija-i-racunala', 'Računala, internet, programiranje i izumi'),
+ (10, 'Priroda i životinje',   'priroda-i-zivotinje',    'Biljke, životinje i zaštita prirode'),
+ (11, 'Matematika',            'matematika',             'Brojevi, geometrija i logički zadaci'),
+ (12, 'Mitologija',            'mitologija',             'Grčki, rimski, nordijski i slavenski bogovi i mitovi'),
+ (13, 'Opće znanje',           'opce-znanje',            'Pitanja iz svih područja'),
+ (14, 'Video igre',            'video-igre',             'Poznate igre, likovi i povijest video igara');
 
 INSERT INTO quizzes (id, author_id, category_id, title, summary, content, keywords, status, available_from, available_until, time_limit_seconds, published_at) VALUES
  (1, 2, 1, 'Rimsko Carstvo za pocetnike', 'Tri brza pitanja o antickom Rimu.',

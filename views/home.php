@@ -38,7 +38,7 @@
 <?php if ($news !== []): ?>
 <section class="section">
     <div class="section-head">
-        <h2>Obavijesti</h2>
+        <h2>Novosti</h2>
         <a class="more-link" href="<?= e(url('/obavijesti')) ?>">Sve obavijesti &rarr;</a>
     </div>
     <div class="grid-2 news-grid">
