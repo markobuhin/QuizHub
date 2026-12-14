@@ -3,6 +3,9 @@ $isEdit = $quiz !== null;
 $action = $isEdit ? url('/upravljanje/kvizovi/' . $quiz['id']) : url('/upravljanje/kvizovi');
 $pageStyles  = ['https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css'];
 $pageScripts = ['https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js', asset('js/editor.js')];
+if (!$isEdit) {
+    $pageScripts[] = asset('js/new-questions.js');
+}
 $err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-error">' . e($errors[$k]) . '</p>' : '';
 ?>
 <div class="page-head">
@@ -81,7 +84,32 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-er
         <input type="datetime-local" id="available_until" name="available_until" value="<?= e($form['available_until']) ?>">
         <?= $err('available_until') ?>
 
+        <label class="check"><input type="checkbox" name="single_attempt" value="1" <?= !empty($form['single_attempt']) ? 'checked' : '' ?>>
+            Kviz se može riješiti samo jednom</label>
+        <p class="hint">Neobavezno. Svaki korisnik tada ima samo jedan pokušaj, a nakon njega vidi samo svoj rezultat.</p>
+
     </fieldset>
+
+    <?php if (!$isEdit): ?>
+    <section class="new-questions" id="nova-pitanja" data-new-questions data-max="<?= (int) $maxNewQuestions ?>">
+        <h2>Pitanja (neobavezno)</h2>
+        <p class="hint">Pitanja možete upisati odmah, a možete ih dodati i kasnije ili uvesti iz Open Trivia DB.
+            Prazna pitanja se ne spremaju. Kviz se sprema kao nacrt; objaviti se može kad ima pitanja i kad su sva odobrena.</p>
+        <?= $err('questions') ?>
+
+        <div data-question-list>
+            <?php foreach ($newQuestions as $i => $q): ?>
+                <?php \App\Core\View::partial('new_question', ['index' => $i, 'q' => $q, 'errs' => $questionErrors[$i] ?? [], 'rows' => $answerRows]); ?>
+            <?php endforeach; ?>
+        </div>
+
+        <template data-question-template>
+            <?php \App\Core\View::partial('new_question', ['index' => '__i__', 'q' => \App\Services\QuestionInput::emptyForm(), 'errs' => [], 'rows' => $answerRows]); ?>
+        </template>
+        <button type="button" class="btn btn-secondary btn-small" data-add-question hidden>+ Dodaj još jedno pitanje</button>
+        <noscript><p class="hint">Bez JavaScripta možete ovdje upisati jedno pitanje, a ostala dodati nakon spremanja kviza.</p></noscript>
+    </section>
+    <?php endif; ?>
 
     <button type="submit" class="btn"><?= $isEdit ? 'Spremi promjene' : 'Stvori kviz' ?></button>
 </form>

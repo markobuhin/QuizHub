@@ -252,6 +252,7 @@
           "author": { "type": "string" },
           "image_url": { "type": ["string", "null"], "format": "uri" },
           "time_limit_seconds": { "type": ["integer", "null"] },
+          "single_attempt": { "type": "boolean", "description": "true = svaki korisnik kviz može riješiti samo jednom (postavlja se u CMS-u)" },
           "available_from": { "type": ["string", "null"], "format": "date-time" },
           "available_until": { "type": ["string", "null"], "format": "date-time" },
           "created_at": { "type": "string", "format": "date-time" },

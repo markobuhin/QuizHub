@@ -95,8 +95,15 @@
         if (cat) { params.set('kategorija', cat); }
         var sort = form.elements.sort ? form.elements.sort.value : '';
         if (sort && sort !== 'najnoviji') { params.set('sort', sort); }
+        if (friendsFirst()) { params.set('prijatelji', '1'); }
         if (page > 1) { params.set('page', page); }
         return params;
+    }
+
+    // "Prijatelji prvo" ovisi o prijavljenom korisniku, a javni API je bez sesije,
+    // pa tada popis iscrtava poslužitelj (obično učitavanje stranice).
+    function friendsFirst() {
+        return !!(form.elements.prijatelji && form.elements.prijatelji.checked);
     }
 
     function render(json) {
@@ -132,6 +139,11 @@
 
     function load(page, push) {
         var params = paramsFor(page);
+        if (friendsFirst()) {
+            var qs = params.toString();
+            window.location.href = BASE + (qs ? '?' + qs : '');
+            return;
+        }
         var apiParams = new URLSearchParams(params);
         apiParams.set('per_page', PER_PAGE);
         box.setAttribute('aria-busy', 'true');
@@ -159,6 +171,14 @@
     });
     form.elements.kategorija.addEventListener('change', function () { load(1, true); });
     if (form.elements.sort) { form.elements.sort.addEventListener('change', function () { load(1, true); }); }
+    if (form.elements.prijatelji) {
+        // Isključivanje kvačice: učitaj običan popis (bez parametra prijatelji).
+        form.elements.prijatelji.addEventListener('change', function () {
+            if (friendsFirst()) { load(1, true); return; }
+            var qs = paramsFor(1).toString();
+            window.location.href = BASE + (qs ? '?' + qs : '');
+        });
+    }
 
     box.addEventListener('click', function (e) {
         var a = e.target.closest('a[data-page], .pagination a');
@@ -174,6 +194,7 @@
         form.elements.q.value = params.get('q') || '';
         form.elements.kategorija.value = params.get('kategorija') || '';
         if (form.elements.sort) { form.elements.sort.value = params.get('sort') || 'najnoviji'; }
+        if (form.elements.prijatelji) { form.elements.prijatelji.checked = params.get('prijatelji') === '1'; }
         load(parseInt(params.get('page') || '1', 10), false);
     });
 })();

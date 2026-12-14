@@ -16,6 +16,8 @@ use App\Services\Notifier;
 /** Rješavanje kviza: pokretanje pokušaja, predaja odgovora, rezultat. */
 final class AttemptController extends Controller
 {
+    public const SINGLE_ATTEMPT_DONE = 'Ovaj kviz se može riješiti samo jednom, a vi ste ga već riješili.';
+
     /** Razlog zbog kojeg se kviz trenutno ne može rješavati, ili null ako može. */
     public static function unavailableReason(array $quiz): ?string
     {
@@ -48,6 +50,13 @@ final class AttemptController extends Controller
         }
 
         $userId = (int) Auth::id();
+        $singleAttempt = (bool) $quiz['single_attempt'];
+
+        // Kviz koji se može riješiti samo jednom: tko ga je već riješio, vidi samo svoj rezultat.
+        if ($singleAttempt && ($done = Attempt::bestForUser((int) $quiz['id'], $userId)) !== null) {
+            $this->back('warning', self::SINGLE_ATTEMPT_DONE, '/pokusaji/' . $done['id'] . '/rezultat');
+        }
+
         $open = Attempt::findUnfinished((int) $quiz['id'], $userId);
         if ($open !== null) {
             $limit = (int) $quiz['time_limit_seconds'];
@@ -56,8 +65,13 @@ final class AttemptController extends Controller
                 Flash::add('warning', 'Nastavljate započeti pokušaj.');
                 redirect('/pokusaji/' . $open['id']);
             }
-            // Vrijeme starog pokušaja je isteklo: zaključaj ga bez bodova pa kreni ispočetka.
+            // Vrijeme starog pokušaja je isteklo: zaključaj ga bez bodova.
             Attempt::finish((int) $open['id'], Question::approvedForQuiz((int) $quiz['id']), [], $limit, true);
+            // Kod kviza s jednim pokušajem taj se pokušaj računa i novi se ne otvara.
+            if ($singleAttempt) {
+                $this->back('warning', 'Vrijeme za vaš pokušaj je isteklo. ' . self::SINGLE_ATTEMPT_DONE,
+                    '/pokusaji/' . $open['id'] . '/rezultat');
+            }
         }
 
         $attemptId = Attempt::start((int) $quiz['id'], $userId);

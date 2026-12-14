@@ -126,6 +126,7 @@ CREATE TABLE quizzes (
     available_from     DATETIME NULL,
     available_until    DATETIME NULL,
     time_limit_seconds INT UNSIGNED NULL,
+    single_attempt     TINYINT(1) NOT NULL DEFAULT 0,   -- 1 = svaki korisnik kviz rješava samo jednom
     created_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     published_at       DATETIME NULL,

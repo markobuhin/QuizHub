@@ -22,11 +22,19 @@
             <?php endforeach; ?>
         </select>
     </div>
+    <?php if (\App\Core\Auth::check()): ?>
+    <div class="filter-check">
+        <label class="check"><input type="checkbox" name="prijatelji" value="1" <?= $friendsFirst ? 'checked' : '' ?>> Prijatelji prvo</label>
+    </div>
+    <?php endif; ?>
     <div class="filter-actions">
         <button type="submit" class="btn">Traži</button>
-        <?php if ($q !== '' || $categoryId !== null || $sort !== 'najnoviji'): ?><a href="<?= e(url('/kvizovi')) ?>">Poništi</a><?php endif; ?>
+        <?php if ($q !== '' || $categoryId !== null || $sort !== 'najnoviji' || $friendsFirst): ?><a href="<?= e(url('/kvizovi')) ?>">Poništi</a><?php endif; ?>
     </div>
 </form>
+<?php if ($friendsFirst && !$hasFriends): ?>
+    <p class="hint">Još nemate prijatelja, pa je redoslijed isti kao inače. <a href="<?= e(url('/prijatelji')) ?>">Dodajte prijatelje.</a></p>
+<?php endif; ?>
 
 <div id="quiz-results" data-api="<?= e(url('/api/v1/kvizovi')) ?>" data-base="<?= e(url('/kvizovi')) ?>" aria-live="polite">
 <p class="muted">Pronađeno kvizova: <span id="quiz-total"><?= (int) $pager['total'] ?></span></p>
@@ -38,7 +46,7 @@
     </div>
 <?php else: ?>
     <div class="quiz-grid">
-        <?php foreach ($quizzes as $quiz): \App\Core\View::partial('quiz_card', ['quiz' => $quiz]); endforeach; ?>
+        <?php foreach ($quizzes as $quiz): \App\Core\View::partial('quiz_card', ['quiz' => $quiz, 'badge' => $quiz['by_friend'] ? 'Od prijatelja' : null]); endforeach; ?>
     </div>
     <?php \App\Core\View::partial('pagination', ['pager' => $pager]); ?>
 <?php endif; ?>

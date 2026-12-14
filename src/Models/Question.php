@@ -58,7 +58,12 @@ final class Question
     public static function create(int $quizId, string $type, string $text, array $answers, bool $approved): int
     {
         $pdo = Database::pdo();
-        $pdo->beginTransaction();   // pitanje i njegovi odgovori moraju se spremiti zajedno
+        // Pitanje i njegovi odgovori moraju se spremiti zajedno. Ako je transakcija već otvorena
+        // (npr. kviz i pitanja se spremaju zajedno), pitanje postaje dio nje.
+        $own = !$pdo->inTransaction();
+        if ($own) {
+            $pdo->beginTransaction();
+        }
         try {
             $stmt = $pdo->prepare('SELECT COALESCE(MAX(position), 0) + 1 FROM questions WHERE quiz_id = :id');
             $stmt->execute(['id' => $quizId]);
@@ -70,10 +75,14 @@ final class Question
             $id = (int) $pdo->lastInsertId();
 
             self::insertAnswers($id, $answers);
-            $pdo->commit();
+            if ($own) {
+                $pdo->commit();
+            }
             return $id;
         } catch (Throwable $e) {
-            $pdo->rollBack();
+            if ($own) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
     }

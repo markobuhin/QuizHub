@@ -7,6 +7,7 @@ declare(strict_types=1);
  *   - bodovanje odgovora (App\Models\Attempt::grade)
  *   - provjera JSON Scheme (App\Core\JsonSchema)
  *   - pretvaranje u XML (App\Core\ApiResponse::toXml)
+ *   - provjera unosa pitanja (App\Services\QuestionInput)
  *   - sanitizacija HTML-a (App\Core\HtmlSanitizer)
  */
 
@@ -25,6 +26,7 @@ use App\Core\ApiResponse;
 use App\Core\HtmlSanitizer;
 use App\Core\JsonSchema;
 use App\Models\Attempt;
+use App\Services\QuestionInput;
 
 $passed = 0;
 $failed = 0;
@@ -91,6 +93,22 @@ $doc = new DOMDocument();
 check('XML je dobro oblikovan', $doc->loadXML($xml, LIBXML_NONET) === true);
 check('posebni znakovi su escapirani', $doc->getElementsByTagName('title')->item(0)?->textContent === 'A & <B>');
 check('null je označen atributom nil', $doc->getElementsByTagName('image_url')->item(0)?->getAttribute('nil') === 'true');
+
+// ---------- provjera unosa pitanja (obrazac pitanja i obrazac "Novi kviz") ----------
+echo "Provjera unosa pitanja\n";
+$q = static fn (array $in): array => QuestionInput::parse($in + ['answers' => [], 'correct' => [], 'accepted' => '', 'approved' => true]);
+[, $ans, $err] = $q(['type' => 'single_choice', 'question_text' => 'Najveći planet?', 'answers' => ['Mars', 'Jupiter', ''], 'correct' => ['1']]);
+check('ispravno pitanje s jednim točnim odgovorom', $err === [] && count($ans) === 2 && $ans[1]['correct'] === true);
+[, , $err] = $q(['type' => 'single_choice', 'question_text' => 'X?', 'answers' => ['A', 'B'], 'correct' => ['0', '1']]);
+check('jedan točan: odbija dva označena odgovora', isset($err['answers']));
+[, , $err] = $q(['type' => 'multiple_choice', 'question_text' => 'X?', 'answers' => ['A', 'B'], 'correct' => ['0', '1']]);
+check('više točnih: odbija kad su svi označeni', isset($err['answers']));
+[, $ans, $err] = $q(['type' => 'fill_in', 'question_text' => 'Naša zvijezda?', 'accepted' => "Sunce\nsunce\n\nSol"]);
+check('nadopunjavanje: duplikati i prazni retci se uklanjaju', $err === [] && count($ans) === 2);
+[, , $err] = $q(['type' => 'hack', 'question_text' => '']);
+check('odbija nepoznatu vrstu i prazan tekst', isset($err['type'], $err['question_text']));
+check('prazan blok pitanja se prepoznaje', QuestionInput::isBlank(['question_text' => ' ', 'answers' => ['', ' '], 'accepted' => '']));
+check('blok s ijednim odgovorom nije prazan', !QuestionInput::isBlank(['question_text' => '', 'answers' => ['', 'A']]));
 
 // ---------- sanitizacija ----------
 echo "Sanitizacija HTML-a\n";

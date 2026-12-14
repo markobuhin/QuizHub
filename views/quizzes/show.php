@@ -22,6 +22,7 @@
         &middot; <?= (int) $quiz['question_count'] ?> pitanja
         <?php if ($ratingSummary['count'] > 0): ?>&middot; <a href="#ocjene"><span aria-hidden="true">★</span> <?= e(number_format((float) $ratingSummary['avg'], 1, ',', '')) ?> (<?= (int) $ratingSummary['count'] ?>)</a><?php endif; ?>
         <?php if ($quiz['time_limit_seconds']): ?>&middot; vrijeme: <?= (int) round($quiz['time_limit_seconds'] / 60) ?> min<?php endif; ?>
+        <?php if ($quiz['single_attempt']): ?>&middot; <span class="badge badge-warn">Samo jedan pokušaj</span><?php endif; ?>
     </div>
 
     <?php if (!empty($quiz['image_path'])): ?>
@@ -45,6 +46,9 @@
     <div class="start-box">
         <?php if ($unavailable): ?>
             <p class="alert alert-warning"><?= e($unavailable) ?></p>
+        <?php elseif ($alreadyDone): ?>
+            <p class="muted">Ovaj kviz se može riješiti samo jednom, a vi ste ga već riješili.</p>
+            <a class="btn btn-secondary" href="<?= e(url('/pokusaji/' . $myBest['id'] . '/rezultat')) ?>">Pogledaj svoj rezultat</a>
         <?php elseif (\App\Core\Auth::check()): ?>
             <form method="post" action="<?= e(url('/kvizovi/' . $quiz['id'] . '/rjesavaj')) ?>" class="inline-form">
                 <?= csrf_field() ?>
@@ -52,6 +56,9 @@
             </form>
             <?php if ($quiz['time_limit_seconds']): ?>
                 <span class="muted">Vrijeme počinje teći kad kliknete.</span>
+            <?php endif; ?>
+            <?php if ($quiz['single_attempt']): ?>
+                <span class="muted">Imate samo jedan pokušaj.</span>
             <?php endif; ?>
         <?php else: ?>
             <a class="btn" href="<?= e(url('/prijava')) ?>">Prijavite se za rješavanje</a>

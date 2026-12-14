@@ -8,7 +8,7 @@ use PDO;
 
 final class Quiz
 {
-    private const CARD_SELECT = 'SELECT q.id, q.title, q.summary, q.image_path, q.published_at,
+    private const CARD_SELECT = 'SELECT q.id, q.author_id, q.title, q.summary, q.image_path, q.published_at,
             q.category_id, c.name AS category, u.username AS author,
             (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id AND x.approved = 1) AS question_count,
             (SELECT ROUND(AVG(r.rating), 1) FROM quiz_ratings r WHERE r.quiz_id = q.id) AS avg_rating,
@@ -57,10 +57,19 @@ final class Quiz
         return (int) $stmt->fetchColumn();
     }
 
-    public static function searchPublished(string $search, ?int $categoryId, int $limit, int $offset, string $sort = 'najnoviji'): array
+    /**
+     * @param list<int> $friendsFirst ID-jevi prijatelja: njihovi kvizovi idu na vrh; unutar obje skupine vrijedi odabrano sortiranje
+     */
+    public static function searchPublished(string $search, ?int $categoryId, int $limit, int $offset, string $sort = 'najnoviji',
+                                           array $friendsFirst = []): array
     {
         [$where, $params] = self::publishedWhere($search, $categoryId);
         $order = self::SORTS[$sort] ?? self::SORTS['najnoviji'];   // samo vrijednosti s popisa, nikad unos korisnika
+        if ($friendsFirst !== []) {
+            // ID-jevi dolaze iz baze i pretvaraju se u cijele brojeve, pa ih je sigurno umetnuti u IN (...).
+            $ids = implode(',', array_map('intval', $friendsFirst));
+            $order = "(q.author_id IN ($ids)) DESC, $order";
+        }
         $stmt = Database::pdo()->prepare(
             self::CARD_SELECT . " WHERE $where ORDER BY $order LIMIT :limit OFFSET :offset"
         );
@@ -166,9 +175,9 @@ final class Quiz
         $pdo = Database::pdo();
         $pdo->prepare(
             'INSERT INTO quizzes (author_id, category_id, title, summary, content, keywords, image_path,
-                                  available_from, available_until, time_limit_seconds)
+                                  available_from, available_until, time_limit_seconds, single_attempt)
              VALUES (:author_id, :category_id, :title, :summary, :content, :keywords, :image_path,
-                     :available_from, :available_until, :time_limit_seconds)'
+                     :available_from, :available_until, :time_limit_seconds, :single_attempt)'
         )->execute(['author_id' => $authorId] + self::fields($d));
         return (int) $pdo->lastInsertId();
     }
@@ -179,7 +188,7 @@ final class Quiz
             'UPDATE quizzes SET category_id = :category_id, title = :title, summary = :summary, content = :content,
                     keywords = :keywords, image_path = :image_path,
                     available_from = :available_from, available_until = :available_until,
-                    time_limit_seconds = :time_limit_seconds
+                    time_limit_seconds = :time_limit_seconds, single_attempt = :single_attempt
              WHERE id = :id'
         )->execute(['id' => $id] + self::fields($d));
     }
@@ -196,6 +205,8 @@ final class Quiz
             'available_from'     => $d['available_from'],
             'available_until'    => $d['available_until'],
             'time_limit_seconds' => $d['time_limit_seconds'],
+            // Neobavezno: kviz se može riješiti samo jednom (zadano isključeno, npr. kod stvaranja preko API-ja).
+            'single_attempt'     => empty($d['single_attempt']) ? 0 : 1,
         ];
     }
 

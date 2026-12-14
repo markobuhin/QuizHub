@@ -26,16 +26,27 @@ final class QuizController extends Controller
 
         $sort = array_key_exists(get('sort'), Quiz::SORTS) ? get('sort') : 'najnoviji';
 
+        // "Prijatelji prvo" (samo za prijavljene): kvizovi prijatelja na vrhu, zatim ostali, svi po odabranom sortiranju.
+        $friendsFirst = Auth::check() && get('prijatelji') === '1';
+        $friendIds = $friendsFirst ? Friendship::friendIds((int) Auth::id()) : [];
+
         $total = Quiz::countPublished($search, $categoryId);
         $pager = Paginator::make($total, self::PER_PAGE);
+        $quizzes = Quiz::searchPublished($search, $categoryId, self::PER_PAGE, $pager['offset'], $sort, $friendIds);
+        foreach ($quizzes as &$quiz) {
+            $quiz['by_friend'] = in_array((int) $quiz['author_id'], $friendIds, true);
+        }
+        unset($quiz);
 
         View::render('quizzes/index', [
             'title'      => 'Kvizovi',
-            'quizzes'    => Quiz::searchPublished($search, $categoryId, self::PER_PAGE, $pager['offset'], $sort),
+            'quizzes'    => $quizzes,
             'categories' => Category::all(),
             'q'          => $search,
             'categoryId' => $categoryId,
             'sort'       => $sort,
+            'friendsFirst' => $friendsFirst,
+            'hasFriends'   => $friendIds !== [],
             'pager'      => $pager,
             // Pretraga, filtriranje i straničenje u pregledniku idu preko vlastitog API-ja.
             'pageScripts' => [asset('js/quiz-list.js')],
@@ -68,6 +79,8 @@ final class QuizController extends Controller
             'myRating'      => $userId !== null ? Rating::forUser((int) $quiz['id'], $userId) : null,
             'canRate'       => $myBest !== null,
             'myBest'        => $myBest,
+            // Kviz s jednim pokušajem koji je korisnik već riješio: umjesto gumba prikazuje se rezultat.
+            'alreadyDone'   => (bool) $quiz['single_attempt'] && $myBest !== null,
             // Prijatelji koje se može izazvati (samo ako je korisnik kviz već riješio).
             'challengeFriends' => $myBest !== null ? Friendship::friends($userId) : [],
             'quiz'        => $quiz,

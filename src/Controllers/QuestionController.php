@@ -6,12 +6,11 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Core\View;
 use App\Models\Question;
+use App\Services\QuestionInput;
 
 /** Pitanja unutar kviza (samo autor kviza ili administrator). */
 final class QuestionController extends Controller
 {
-    private const TYPES = ['single_choice', 'multiple_choice', 'fill_in'];
-    private const ANSWER_ROWS = 6;
 
     public function create(string $id): void
     {
@@ -144,13 +143,13 @@ final class QuestionController extends Controller
             'errors' => $errors,
             'isEdit' => $question !== null,
             'questionId' => $question['id'] ?? null,
-            'rows'   => self::ANSWER_ROWS,
+            'rows'   => QuestionInput::ANSWER_ROWS,
         ]);
     }
 
     private function emptyForm(): array
     {
-        return ['type' => 'single_choice', 'question_text' => '', 'answers' => [], 'accepted' => '', 'approved' => true];
+        return QuestionInput::emptyForm();
     }
 
     private function formFromQuestion(array $q): array
@@ -169,65 +168,13 @@ final class QuestionController extends Controller
     /** @return array{0:array,1:list<array{text:string,correct:bool}>,2:array} forma, odgovori za bazu, greške */
     private function parse(): array
     {
-        $type = post('type');
-        $text = post('question_text');
-        $form = [
-            'type'          => in_array($type, self::TYPES, true) ? $type : 'single_choice',
-            'question_text' => $text,
-            'answers'       => [],
-            'accepted'      => (string) ($_POST['accepted'] ?? ''),
+        return QuestionInput::parse([
+            'type'          => post('type'),
+            'question_text' => post('question_text'),
+            'answers'       => post_array('answers'),
+            'correct'       => post_array('correct'),
+            'accepted'      => is_string($_POST['accepted'] ?? null) ? $_POST['accepted'] : '',
             'approved'      => post('approved') === '1',
-        ];
-        $errors = [];
-        $answers = [];
-
-        if (!in_array($type, self::TYPES, true)) {
-            $errors['type'] = 'Odaberite vrstu pitanja.';
-        }
-        if ($text === '' || mb_strlen($text) > 1000) {
-            $errors['question_text'] = 'Tekst pitanja je obavezan (najviše 1000 znakova).';
-        }
-
-        if ($type === 'fill_in') {
-            $seen = [];
-            foreach (preg_split('/\R/', $form['accepted']) ?: [] as $line) {
-                $line = trim($line);
-                $key = mb_strtolower($line);
-                if ($line === '' || isset($seen[$key])) {
-                    continue;
-                }
-                $seen[$key] = true;
-                $answers[] = ['text' => $line, 'correct' => true];
-            }
-            if ($answers === []) {
-                $errors['accepted'] = 'Unesite barem jedan prihvatljiv odgovor.';
-            } elseif (count($answers) > 10) {
-                $errors['accepted'] = 'Najviše 10 prihvatljivih odgovora.';
-            } elseif (max(array_map(static fn ($a) => mb_strlen($a['text']), $answers)) > 500) {
-                $errors['accepted'] = 'Svaki odgovor može imati najviše 500 znakova.';
-            }
-        } elseif (in_array($type, self::TYPES, true)) {
-            $texts = post_array('answers');
-            $correct = post_array('correct');
-            foreach ($texts as $i => $t) {
-                $t = trim($t);
-                $form['answers'][] = ['text' => $t, 'correct' => in_array((string) $i, $correct, true)];
-                if ($t !== '') {
-                    $answers[] = ['text' => $t, 'correct' => in_array((string) $i, $correct, true)];
-                }
-            }
-            $right = count(array_filter($answers, static fn ($a) => $a['correct']));
-
-            if (count($answers) < 2 || count($answers) > self::ANSWER_ROWS) {
-                $errors['answers'] = 'Unesite između 2 i ' . self::ANSWER_ROWS . ' ponuđenih odgovora.';
-            } elseif (max(array_map(static fn ($a) => mb_strlen($a['text']), $answers)) > 500) {
-                $errors['answers'] = 'Svaki odgovor može imati najviše 500 znakova.';
-            } elseif ($type === 'single_choice' && $right !== 1) {
-                $errors['answers'] = 'Kod pitanja s jednim točnim odgovorom označite točno jedan odgovor.';
-            } elseif ($type === 'multiple_choice' && ($right < 1 || $right === count($answers))) {
-                $errors['answers'] = 'Označite barem jedan točan odgovor, ali ne sve (inače pitanje nema smisla).';
-            }
-        }
-        return [$form, $answers, $errors];
+        ]);
     }
 }

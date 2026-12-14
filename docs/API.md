@@ -124,6 +124,7 @@ curl "{BASE}/kvizovi/1"
     "author": "kreator",
     "image_url": null,
     "time_limit_seconds": null,
+    "single_attempt": false,
     "available_from": null,
     "available_until": null,
     "created_at": "2026-12-10T20:19:35+01:00",

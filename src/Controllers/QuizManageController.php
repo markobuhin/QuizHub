@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Controller;
+use App\Core\Database;
 use App\Core\HtmlSanitizer;
 use App\Core\ImageUpload;
 use App\Core\Paginator;
@@ -13,6 +14,7 @@ use App\Core\View;
 use App\Models\Category;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Services\QuestionInput;
 use DateTime;
 use Throwable;
 
@@ -21,6 +23,7 @@ final class QuizManageController extends Controller
 {
     private const PER_PAGE = 10;
     private const LIST = '/upravljanje/kvizovi';
+    private const MAX_NEW_QUESTIONS = 30;   // pitanja koja se mogu upisati već na obrascu "Novi kviz"
 
     public function index(): void
     {
@@ -46,6 +49,10 @@ final class QuizManageController extends Controller
     {
         Auth::requireRole('creator', 'admin');
         [$form, $data, $errors] = $this->validate(null);
+        [$questionForms, $questions, $questionErrors] = $this->newQuestions();
+        if ($questionErrors !== []) {
+            $errors['questions'] = 'Neka pitanja nisu ispravna. Ispravite označena polja ili obrišite nepotpuno pitanje.';
+        }
 
         $upload = ['path' => null, 'error' => null];
         if ($errors === []) {
@@ -56,18 +63,32 @@ final class QuizManageController extends Controller
         }
         if ($errors !== []) {
             http_response_code(422);
-            $this->renderForm(null, $form, $errors);
+            $this->renderForm(null, $form, $errors, $questionForms, $questionErrors);
             return;
         }
 
         $data['image_path'] = $upload['path'];
+        // Kviz i sva pitanja spremaju se zajedno: ako bilo što ne uspije, ne ostaje kviz s dijelom pitanja.
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
         try {
             $id = Quiz::create((int) Auth::id(), $data);
+            foreach ($questions as $q) {
+                Question::create($id, $q['type'], $q['question_text'], $q['answers'], $q['approved']);
+            }
+            $pdo->commit();
         } catch (Throwable $e) {
+            $pdo->rollBack();
             ImageUpload::delete($upload['path']);   // nema siročadi u uploads/ ako upis ne uspije
             throw $e;
         }
-        $this->back('success', 'Kviz je spremljen kao nacrt. Dodajte pitanja, odobrite ih i objavite kviz.', self::LIST . "/$id/uredi");
+
+        $n = count($questions);
+        $message = $n === 0
+            ? 'Kviz je spremljen kao nacrt. Dodajte pitanja, odobrite ih i objavite kviz.'
+            : "Kviz je spremljen kao nacrt s $n " . ($n === 1 ? 'pitanjem' : 'pitanja')
+              . '. Provjerite pitanja i objavite kviz kad su sva odobrena.';
+        $this->back('success', $message, self::LIST . "/$id/uredi");
     }
 
     public function edit(string $id): void
@@ -152,9 +173,17 @@ final class QuizManageController extends Controller
 
     // ---------- pomoćne metode ----------
 
-    private function renderForm(?array $quiz, array $form, array $errors): void
+    /**
+     * @param ?list<array> $questionForms blokovi pitanja na obrascu "Novi kviz" (ponovni prikaz nakon greške)
+     * @param array<int,array<string,string>> $questionErrors greške po bloku pitanja
+     */
+    private function renderForm(?array $quiz, array $form, array $errors, ?array $questionForms = null, array $questionErrors = []): void
     {
         View::render('manage/quiz_form', [
+            'newQuestions'    => $quiz ? [] : ($questionForms ?: [QuestionInput::emptyForm()]),
+            'questionErrors'  => $questionErrors,
+            'answerRows'      => QuestionInput::ANSWER_ROWS,
+            'maxNewQuestions' => self::MAX_NEW_QUESTIONS,
             'title'      => $quiz ? 'Uredi kviz' : 'Novi kviz',
             'quiz'       => $quiz,
             'form'       => $form,
@@ -170,7 +199,7 @@ final class QuizManageController extends Controller
     private function emptyForm(): array
     {
         return ['title' => '', 'category_id' => '', 'summary' => '', 'keywords' => '', 'content' => '',
-                'time_limit_minutes' => '', 'available_from' => '', 'available_until' => ''];
+                'time_limit_minutes' => '', 'available_from' => '', 'available_until' => '', 'single_attempt' => false];
     }
 
     private function formFromQuiz(array $q): array
@@ -185,7 +214,50 @@ final class QuizManageController extends Controller
             'time_limit_minutes' => $q['time_limit_seconds'] ? (string) intdiv((int) $q['time_limit_seconds'], 60) : '',
             'available_from'     => $dt($q['available_from']),
             'available_until'    => $dt($q['available_until']),
+            'single_attempt'     => (bool) $q['single_attempt'],
         ];
+    }
+
+    /**
+     * Pitanja upisana na obrascu "Novi kviz": questions[N][type|question_text|answers|correct|accepted|approved].
+     * Potpuno prazni blokovi se preskaču, pa je unos pitanja neobavezan.
+     * @return array{0:list<array>,1:list<array>,2:array<int,array<string,string>>} forme za prikaz, ispravna pitanja, greške po bloku
+     */
+    private function newQuestions(): array
+    {
+        $raw = $_POST['questions'] ?? [];
+        if (!is_array($raw)) {
+            return [[], [], []];
+        }
+        $forms = $questions = $errors = [];
+        foreach ($raw as $block) {
+            if (!is_array($block) || QuestionInput::isBlank($block)) {
+                continue;
+            }
+            [$form, $answers, $err] = QuestionInput::parse([
+                'type'          => $block['type'] ?? '',
+                'question_text' => $block['question_text'] ?? '',
+                'answers'       => $block['answers'] ?? [],
+                'correct'       => $block['correct'] ?? [],
+                'accepted'      => $block['accepted'] ?? '',
+                'approved'      => ($block['approved'] ?? '') === '1',
+            ]);
+            $i = count($forms);
+            $forms[] = $form;
+            if ($err !== []) {
+                $errors[$i] = $err;
+            } else {
+                $questions[] = ['type' => $form['type'], 'question_text' => $form['question_text'],
+                                'answers' => $answers, 'approved' => $form['approved']];
+            }
+        }
+        if (count($forms) > self::MAX_NEW_QUESTIONS) {
+            $forms = array_slice($forms, 0, self::MAX_NEW_QUESTIONS);
+            $errors = array_filter($errors, static fn (int $i): bool => $i < self::MAX_NEW_QUESTIONS, ARRAY_FILTER_USE_KEY);
+            $errors[self::MAX_NEW_QUESTIONS - 1]['question_text'] = 'Na obrascu se može upisati najviše '
+                . self::MAX_NEW_QUESTIONS . ' pitanja. Ostala dodajte nakon spremanja kviza.';
+        }
+        return [$forms, $questions, $errors];
     }
 
     /** @return array{0:array,1:array,2:array} podaci iz forme, podaci za bazu, greške */
@@ -200,6 +272,7 @@ final class QuizManageController extends Controller
             'time_limit_minutes' => post('time_limit_minutes'),
             'available_from'     => post('available_from'),
             'available_until'    => post('available_until'),
+            'single_attempt'     => post('single_attempt') === '1',
         ];
 
         $v = new Validator($form);
@@ -249,6 +322,7 @@ final class QuizManageController extends Controller
             'available_from'     => $from,
             'available_until'    => $until,
             'time_limit_seconds' => $limit,
+            'single_attempt'     => $form['single_attempt'],
         ];
         return [$form, $data, $errors];
     }

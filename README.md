@@ -78,6 +78,8 @@ Ovlasti se provjeravaju na poslužitelju za svaku radnju i za svaki zapis. Kreat
 **Ocjene, izazovi i kviz dana:**
 - ocjena 1–5 i komentar nakon rješavanja (jedna po korisniku, može se mijenjati); admin briše neprimjerene komentare
 - popis kvizova poredan po najnovijima, najbolje ocijenjenima ili najpopularnijima (i u API-ju: `?sort=`)
+- filtar **„Prijatelji prvo”** (za prijavljene): kvizovi prijatelja na vrhu popisa s oznakom „Od prijatelja”, a zatim ostali, po odabranom redoslijedu
+- neobavezna postavka kviza **„Kviz se može riješiti samo jednom”**: korisnik tada ima jedan pokušaj, a poslije vidi samo svoj rezultat; prijatelj koji je takav kviz već riješio ne može se izazvati
 - izazov prijatelju: nakon rješavanja pošalješ svoj rezultat, prijatelj riješi kviz i oboje vidite usporedbu i pobjednika
 - kviz dana: određuje ga **administrator** (Administracija → Kviz dana, raspored za sljedećih 14 dana i kasnije datume). Kreator kviz može samo **predložiti** (uz napomenu), a administrator prijedlog odobri za datum ili odbije; kreator dobiva obavijest. Za dane bez odabranog kviza svaki dan u ponoć automatski se bira drugi objavljeni kviz
 - tamni način rada (gumb u zaglavlju; bez izbora vrijedi postavka operativnog sustava)
@@ -103,6 +105,7 @@ Ovlasti se provjeravaju na poslužitelju za svaku radnju i za svaki zapis. Kreat
 - slika (prijenos, zamjena, uklanjanje)
 - nacrt, objava, povlačenje i brisanje uz potvrdu
 - pitanja i odobravanje pitanja (kviz se može objaviti tek kad su sva pitanja odobrena)
+- vlastita pitanja mogu se upisati već na obrascu „Novi kviz” (gumb „+ Dodaj još jedno pitanje”); kviz i pitanja spremaju se zajedno, u jednoj transakciji
 
 **Administracija:**
 - statistika: brojke i grafovi (rješavanja po danima, točnost po kategoriji, korisnici po ulogama, raspodjela ocjena, najrješavaniji kvizovi), svaki graf ima i tablični prikaz
@@ -134,8 +137,8 @@ src/Services/     klijent za vanjski servis (Open Trivia DB)
 views/            HTML predlošci
 config/           konfiguracija (čita .env)
 database/         quiz_app.sql (struktura + testni podaci, jedan uvoz)
-docs/             API.md, openapi.json, ER-dijagram.md, VANJSKI-SERVIS.md, TESTOVI.md, schemas/ (JSON Schema), examples/
-bin/              validate-schema.php (demonstracija provjere JSON Scheme)
+docs/             API.md, openapi.json, ER-dijagram.md, DIJAGRAMI.md, OBJASNJENJE-KODA.md (+ HTML verzije), VANJSKI-SERVIS.md, TESTOVI.md, schemas/ (JSON Schema), examples/
+bin/              validate-schema.php (demonstracija provjere JSON Scheme), docs-html.php (HTML verzije dokumentacije)
 tests/            run.php (automatizirani testovi)
 storage/          logs/ (dnevnik pogrešaka), cache/ (spremljeni odgovori vanjskog servisa)
 ```

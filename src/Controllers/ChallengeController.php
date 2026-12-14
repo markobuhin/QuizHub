@@ -49,6 +49,10 @@ final class ChallengeController extends Controller
         if ($best === null) {
             $this->back('error', 'Prvo riješite kviz, pa izazovite prijatelja da vas pobijedi.', $back);
         }
+        // Kviz s jednim pokušajem: prijatelj koji ga je već riješio ne bi mogao odgovoriti na izazov.
+        if ($quiz['single_attempt'] && Attempt::bestForUser((int) $quiz['id'], $friendId) !== null) {
+            $this->back('warning', 'Taj prijatelj je već riješio ovaj kviz, a može se riješiti samo jednom.', $back);
+        }
         if (Challenge::hasPending((int) $quiz['id'], (int) $me['id'], $friendId)) {
             $this->back('warning', 'Tog prijatelja ste već izazvali na ovaj kviz.', $back);
         }

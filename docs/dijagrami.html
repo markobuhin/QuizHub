@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuizHub – dijagrami</title>
+<!-- Izrađeno naredbom: php bin/docs-html.php (ne uređivati ručno; izvor je .md datoteka u docs/) -->
+<style>
+:root { --bg: #f6f7fb; --card: #fff; --text: #1f2430; --muted: #5b6275; --line: #dfe2ec; --accent: #4f46e5; --code: #f0f1f6; }
+@media (prefers-color-scheme: dark) { :root { --bg: #14161f; --card: #1c1f2b; --text: #e6e8ef; --muted: #a3a9bd; --line: #2e3243; --accent: #8b85ff; --code: #232737; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 2rem; margin: 0 0 .5rem; }
+h2 { margin: 2.5rem 0 .75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+h3 { margin: 1.75rem 0 .5rem; }
+a { color: var(--accent); }
+code { background: var(--code); border-radius: 4px; padding: 0 .3em; font-size: .9em; }
+pre.code { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+pre.code code { padding: 0; background: none; }
+.diagram { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 1rem 0; overflow-x: auto; }
+.diagram pre { margin: 0; text-align: center; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--card); margin: .75rem 0; }
+th, td { border: 1px solid var(--line); padding: .5rem .65rem; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+li { margin: .2rem 0; }
+.toc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .5rem 1rem; }
+.toc ol { columns: 2; margin: .5rem 0; padding-left: .25rem; list-style: none; }   /* naslovi već imaju broj */
+@media (max-width: 700px) { .toc ol { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+<h1 id="dijagrami-i-opis-rada-aplikacije">Dijagrami i opis rada aplikacije</h1>
+<p>Dijagrami su u formatu <strong>Mermaid</strong>. GitHub ih prikazuje automatski. Lokalno otvorite <strong><code>docs/dijagrami.html</code></strong> u pregledniku (dvoklik na datoteku; za crtanje dijagrama potreban je internet jer se Mermaid učitava s CDN-a). HTML se izrađuje iz ove datoteke naredbom <code>php bin/docs-html.php</code>. Objašnjenje koda je u <a href="objasnjenje-koda.html">OBJASNJENJE-KODA.md</a>.</p>
+<p>Model baze (ER dijagram) je zaseban: <a href="ER-dijagram.md">ER-dijagram.md</a>.</p>
+<p>Sadržaj:</p>
+<nav class="toc"><ol><li><a href="#1-arhitektura">1. Arhitektura</a></li><li><a href="#2-put-jednog-zahtjeva">2. Put jednog zahtjeva</a></li><li><a href="#3-uloge-i-ovlasti">3. Uloge i ovlasti</a></li><li><a href="#4-provjera-pristupa-i-greske">4. Provjera pristupa i greške</a></li><li><a href="#5-registracija-prijava-i-odjava">5. Registracija, prijava i odjava</a></li><li><a href="#6-zivotni-ciklus-kviza">6. Životni ciklus kviza</a></li><li><a href="#7-pitanja-i-odobravanje">7. Pitanja i odobravanje</a></li><li><a href="#8-rjesavanje-kviza">8. Rješavanje kviza</a></li><li><a href="#9-prijateljstva">9. Prijateljstva</a></li><li><a href="#10-izazovi">10. Izazovi</a></li><li><a href="#11-zahtjev-za-ulogu-kreatora">11. Zahtjev za ulogu kreatora</a></li><li><a href="#12-kviz-dana">12. Kviz dana</a></li><li><a href="#13-novosti">13. Novosti</a></li><li><a href="#14-osobne-obavijesti-zvonce">14. Osobne obavijesti (zvonce)</a></li><li><a href="#15-vlastiti-rest-api">15. Vlastiti REST API</a></li><li><a href="#16-uvoz-pitanja-iz-open-trivia-db">16. Uvoz pitanja iz Open Trivia DB</a></li><li><a href="#17-sto-se-moze-dogadati-po-ulogama">17. Što se može događati po ulogama</a></li><li><a href="#18-rubni-slucajevi-i-poznata-ogranicenja">18. Rubni slučajevi i poznata ograničenja</a></li></ol></nav>
+<hr>
+<h2 id="1-arhitektura">1. Arhitektura</h2>
+<p>Aplikacija nema framework. Javna je samo mapa <code>public/</code>, a svaki zahtjev prolazi kroz jednu ulaznu točku.</p>
+<div class="diagram"><pre class="mermaid">flowchart LR
+    B[&quot;Preglednik&lt;br/&gt;(HTML obrasci, fetch)&quot;] --&gt; H[&quot;.htaccess&lt;br/&gt;sve u public/&quot;]
+    K[&quot;Vanjski klijent&lt;br/&gt;(curl, Swagger UI)&quot;] --&gt; H
+    H --&gt; I[&quot;public/index.php&lt;br/&gt;sve rute&quot;]
+    I --&gt; R[&quot;Router&lt;br/&gt;CSRF za POST, 404, 405&quot;]
+    R --&gt; C[&quot;Kontroleri&lt;br/&gt;src/Controllers&quot;]
+    R --&gt; A[&quot;API kontroleri&lt;br/&gt;src/Controllers/Api&quot;]
+    C --&gt; M[&quot;Modeli&lt;br/&gt;src/Models (PDO)&quot;]
+    A --&gt; M
+    C --&gt; S[&quot;Servisi&lt;br/&gt;Notifier, OpenTriviaClient,&lt;br/&gt;QuestionInput&quot;]
+    S --&gt; M
+    M --&gt; D[(&quot;MySQL / MariaDB&lt;br/&gt;18 tablica&quot;)]
+    S --&gt; O[&quot;Open Trivia DB&lt;br/&gt;opentdb.com&quot;]
+    C --&gt; V[&quot;Predlošci&lt;br/&gt;views/ (ispis kroz e())&quot;]
+    A --&gt; J[&quot;JSON / XML&lt;br/&gt;ApiResponse&quot;]</pre></div>
+<h2 id="2-put-jednog-zahtjeva">2. Put jednog zahtjeva</h2>
+<p>Primjer: kreator sprema izmjene svojeg kviza.</p>
+<div class="diagram"><pre class="mermaid">sequenceDiagram
+    autonumber
+    actor U as Kreator
+    participant R as Router
+    participant C as QuizManageController
+    participant A as Auth
+    participant M as Model Quiz
+    participant DB as MySQL
+    U-&gt;&gt;R: POST /upravljanje/kvizovi/5 (obrazac + CSRF token)
+    R-&gt;&gt;R: provjera CSRF tokena
+    alt neispravan token
+        R--&gt;&gt;U: 403 (istekla sesija ili lažni zahtjev)
+    end
+    R-&gt;&gt;C: update(5)
+    C-&gt;&gt;A: requireRole(creator, admin)
+    A-&gt;&gt;DB: ponovno učitaj korisnika (je li aktivan, koja je uloga)
+    alt nije prijavljen ili je deaktiviran
+        A--&gt;&gt;U: preusmjerenje na /prijava
+    else pogrešna uloga
+        A--&gt;&gt;U: 403
+    end
+    C-&gt;&gt;M: find(5)
+    alt kviz ne postoji
+        C--&gt;&gt;U: 404
+    else kviz nije njegov i nije admin
+        C--&gt;&gt;U: 403
+    end
+    C-&gt;&gt;C: provjera polja (Validator, sanitizacija HTML-a)
+    alt greške u unosu
+        C--&gt;&gt;U: 422, isti obrazac s porukama uz polja
+    else sve ispravno
+        C-&gt;&gt;M: update(...)
+        M-&gt;&gt;DB: UPDATE s pripremljenim upitom
+        C--&gt;&gt;U: 302 na /uredi + poruka „spremljeno”
+    end</pre></div>
+<h2 id="3-uloge-i-ovlasti">3. Uloge i ovlasti</h2>
+<p>Svaka viša uloga ima sve što ima niža. Registracijom se uvijek dobiva uloga <strong>korisnik</strong>.</p>
+<div class="diagram"><pre class="mermaid">flowchart LR
+    P[&quot;Posjetitelj (bez prijave)&lt;br/&gt;• kvizovi, pretraga, detalj kviza, rang lista&lt;br/&gt;• novosti&lt;br/&gt;• registracija i prijava&lt;br/&gt;• javni API (GET)&quot;]
+    K[&quot;Korisnik&lt;br/&gt;• rješavanje kvizova, rezultati&lt;br/&gt;• popis s filtrom „Prijatelji prvo”&lt;br/&gt;• ocjene i komentari&lt;br/&gt;• profil, lozinka&lt;br/&gt;• prijatelji, izazovi, zvonce&lt;br/&gt;• zahtjev za ulogu kreatora&quot;]
+    R[&quot;Kreator (urednik)&lt;br/&gt;• CMS za VLASTITE kvizove&lt;br/&gt;• pitanja već na obrascu „Novi kviz”&lt;br/&gt;• opcija „samo jedan pokušaj”&lt;br/&gt;• pitanja i odobravanje&lt;br/&gt;• uvoz iz Open Trivia DB&lt;br/&gt;• prijedlog za kviz dana&lt;br/&gt;• API tokeni (POST, PATCH, DELETE)&quot;]
+    A[&quot;Administrator&lt;br/&gt;• svi kvizovi&lt;br/&gt;• korisnici, uloge, aktivacija&lt;br/&gt;• kategorije, novosti&lt;br/&gt;• zahtjevi za kreatora, kviz dana&lt;br/&gt;• statistika, brisanje tuđih ocjena&quot;]
+    P --&gt;|registracija| K
+    K --&gt;|zahtjev koji odobri admin| R
+    R --&gt;|admin promijeni ulogu| A</pre></div>
+<h2 id="4-provjera-pristupa-i-greske">4. Provjera pristupa i greške</h2>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    Z[&quot;Zahtjev&quot;] --&gt; RT{&quot;Postoji ruta?&quot;}
+    RT -- ne --&gt; E404a[&quot;404&quot;]
+    RT -- &quot;da, kriva metoda&quot; --&gt; E405[&quot;405&quot;]
+    RT -- da --&gt; PO{&quot;POST na web?&quot;}
+    PO -- da --&gt; CS{&quot;CSRF token ispravan?&quot;}
+    CS -- ne --&gt; E403c[&quot;403 (stranica 419)&quot;]
+    CS -- da --&gt; LG
+    PO -- ne --&gt; LG{&quot;Treba prijava?&quot;}
+    LG -- ne --&gt; OK[&quot;Stranica&quot;]
+    LG -- da --&gt; PR{&quot;Prijavljen i aktivan?&quot;}
+    PR -- ne --&gt; PRJ[&quot;Preusmjerenje na /prijava&lt;br/&gt;s porukom&quot;]
+    PR -- da --&gt; UL{&quot;Ima potrebnu ulogu?&quot;}
+    UL -- ne --&gt; E403[&quot;403&quot;]
+    UL -- da --&gt; ZP{&quot;Zapis postoji?&lt;br/&gt;(i objavljen, ako je javni)&quot;}
+    ZP -- ne --&gt; E404[&quot;404&quot;]
+    ZP -- da --&gt; VL{&quot;Njegov zapis ili admin?&lt;br/&gt;(kvizovi, pitanja, rezultati)&quot;}
+    VL -- ne --&gt; E403b[&quot;403&quot;]
+    VL -- da --&gt; OK</pre></div>
+<p>API ne koristi preusmjerenja: bez tokena ili s neispravnim tokenom vraća <strong>401</strong>, bez ovlasti <strong>403</strong>, a greške su JSON (ili XML).</p>
+<h2 id="5-registracija-prijava-i-odjava">5. Registracija, prijava i odjava</h2>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    R1[&quot;Registracija&quot;] --&gt; V1{&quot;Ispravno?&lt;br/&gt;ime 3-30 (slova, brojke, _)&lt;br/&gt;e-mail ispravan i jedinstven&lt;br/&gt;lozinka 8+ sa slovom i brojkom&lt;br/&gt;lozinke se podudaraju&quot;}
+    V1 -- ne --&gt; E1[&quot;422, poruka uz svako polje&quot;]
+    V1 -- da --&gt; U1[&quot;Novi račun, uloga KORISNIK&lt;br/&gt;password_hash&quot;] --&gt; P1[&quot;Odmah prijavljen → /profil&quot;]
+
+    L1[&quot;Prijava&quot;] --&gt; V2{&quot;E-mail i lozinka točni?&quot;}
+    V2 -- ne --&gt; E2[&quot;401: „Neispravan e-mail ili lozinka.”&lt;br/&gt;(isto vrijeme odgovora i za nepostojeći e-mail)&quot;]
+    V2 -- da --&gt; V3{&quot;Račun aktivan?&quot;}
+    V3 -- ne --&gt; E3[&quot;401: račun je deaktiviran&quot;]
+    V3 -- da --&gt; S1[&quot;Novi ID sesije, novi CSRF token → /&quot;]
+
+    O1[&quot;Odjava (POST)&quot;] --&gt; S2[&quot;Sesija se briše, novi ID → /&quot;]</pre></div>
+<p>Korisnik se pri <strong>svakom</strong> zahtjevu ponovno učitava iz baze. Ako ga administrator deaktivira ili mu promijeni ulogu, to vrijedi već na sljedećem kliku.</p>
+<h2 id="6-zivotni-ciklus-kviza">6. Životni ciklus kviza</h2>
+<div class="diagram"><pre class="mermaid">stateDiagram-v2
+    state &quot;Nacrt&quot; as draft
+    state &quot;Objavljen&quot; as published
+    state &quot;Povučen&quot; as withdrawn
+    [*] --&gt; draft: stvori kviz (web ili API)
+    draft --&gt; published: objavi (barem 1 pitanje i sva odobrena)
+    withdrawn --&gt; published: ponovno objavi (isti uvjet)
+    published --&gt; withdrawn: povuci iz javnog prikaza
+    draft --&gt; withdrawn: povuci
+    draft --&gt; [*]: obriši
+    published --&gt; [*]: obriši
+    withdrawn --&gt; [*]: obriši</pre></div>
+<ul><li>Kviz uvijek nastaje kao <strong>nacrt</strong>, i na webu i preko API-ja. Na obrascu „Novi kviz” mogu se odmah upisati i pitanja; kviz i pitanja spremaju se u jednoj transakciji.</li><li><strong>Javno</strong> se vide samo objavljeni kvizovi. Nacrt i povučen kviz vraćaju <strong>404</strong> svima osim autora i administratora, koji vide pregled.</li><li>Pri <strong>prvoj</strong> objavi autorovi prijatelji dobivaju obavijest. Ponovna objava nakon povlačenja ne šalje obavijest.</li><li><strong>Brisanje</strong> briše i pitanja, odgovore, pokušaje, ocjene, izazove i prijedloge za kviz dana. Novost povezana s kvizom ostaje, samo bez poveznice.</li><li>Kreator radi samo sa <strong>svojim</strong> kvizovima, administrator sa svima.</li></ul>
+<h2 id="7-pitanja-i-odobravanje">7. Pitanja i odobravanje</h2>
+<div class="diagram"><pre class="mermaid">stateDiagram-v2
+    state &quot;Čeka odobrenje&quot; as pending
+    state &quot;Odobreno&quot; as approved
+    [*] --&gt; approved: ručni unos (kvačica „odobreno” je zadano uključena)
+    [*] --&gt; pending: ručni unos bez kvačice
+    [*] --&gt; pending: uvoz iz Open Trivia DB (uvijek)
+    pending --&gt; approved: Odobri / Odobri odabrana / Odobri sva
+    approved --&gt; pending: Ukloni odobrenje
+    pending --&gt; [*]: obriši
+    approved --&gt; [*]: obriši</pre></div>
+<ul><li>Vrste: <strong>jedan točan odgovor</strong> (2-6 ponuđenih, točno 1 točan), <strong>više točnih</strong> (barem 1 točan, ali ne svi), <strong>nadopunjavanje</strong> (1-10 prihvatljivih odgovora, bez razlike velikih i malih slova).</li><li>Pitanja se dodaju na obrascu „Novi kviz”, gumbom „+ Dodaj pitanje” na stranici kviza ili uvozom iz Open Trivia DB.</li><li>Odobravanje radi bez osvježavanja stranice (JavaScript), a bez JavaScripta preko običnih obrazaca.</li><li>U rješavanju i bodovanju sudjeluju <strong>samo odobrena</strong> pitanja.</li></ul>
+<h2 id="8-rjesavanje-kviza">8. Rješavanje kviza</h2>
+<div class="diagram"><pre class="mermaid">sequenceDiagram
+    autonumber
+    actor K as Korisnik
+    participant AC as AttemptController
+    participant AT as Model Attempt
+    participant CH as Izazovi
+    participant DB as MySQL
+    K-&gt;&gt;AC: Rješavaj (POST /kvizovi/5/rjesavaj)
+    AC-&gt;&gt;AC: prijavljen? kviz objavljen? u razdoblju dostupnosti? ima odobrenih pitanja?
+    alt nešto od toga ne vrijedi
+        AC--&gt;&gt;K: povratak s porukom (ili prijava, ili 404)
+    end
+    opt kviz „Samo jedan pokušaj” i korisnik ga je već riješio
+        AC--&gt;&gt;K: preusmjerenje na postojeći rezultat (novi pokušaj se ne otvara)
+    end
+    AC-&gt;&gt;AT: postoji nedovršen pokušaj unutar vremena?
+    alt postoji
+        AT--&gt;&gt;K: nastavak istog pokušaja
+    else postoji, ali vrijeme je isteklo
+        AT-&gt;&gt;DB: zaključaj ga s 0 bodova
+        AT--&gt;&gt;K: kod kviza s jednim pokušajem: njegov rezultat, inače novi pokušaj
+    else ne postoji
+        AT-&gt;&gt;DB: novi pokušaj (started_at = NOW)
+        AC--&gt;&gt;K: pitanja bez oznaka točnih odgovora
+    end
+    K-&gt;&gt;AC: Predaj odgovore (POST /pokusaji/9)
+    AC-&gt;&gt;AC: je li to njegov pokušaj? (inače 403)
+    AC-&gt;&gt;AT: finish (transakcija, SELECT ... FOR UPDATE)
+    AT-&gt;&gt;DB: vrijeme računa baza (TIMESTAMPDIFF)
+    alt prekoračeno vrijeme + 10 s tolerancije
+        AT-&gt;&gt;DB: 0 bodova, pokušaj ostaje zapisan
+    else na vrijeme
+        AT-&gt;&gt;DB: bodovi, točnost, vrijeme, svaki odgovor
+    end
+    alt dvostruko slanje
+        AT--&gt;&gt;K: poruka „već predan”
+    end
+    AC-&gt;&gt;CH: završi izazove koje je korisnik dobio za ovaj kviz
+    CH-&gt;&gt;DB: obavijest izazivaču s ishodom
+    AC--&gt;&gt;K: rezultat + pregled odgovora + rang lista</pre></div>
+<ul><li><strong>Bodovanje</strong> se radi samo na poslužitelju: 1 bod po pitanju. Kod „više točnih” moraju biti označeni točno svi točni odgovori.</li><li>Broj pokušaja nije ograničen, osim kad kreator uključi <strong>„Kviz se može riješiti samo jednom”</strong>: tada se nakon prvog pokušaja (i nakon isteklog nedovršenog pokušaja) umjesto novog pokušaja otvara rezultat. <strong>Rang lista</strong> uzima najbolji pokušaj svakog korisnika: veća točnost, pa kraće vrijeme; prikazuje se prvih 10.</li><li><strong>Rezultat</strong> vidi samo vlasnik pokušaja i administrator. Svi ostali, pa i autor kviza, dobivaju 403.</li><li>Nakon rješavanja korisnik može <strong>ocijeniti</strong> kviz (1-5, uz neobavezan komentar), jednom po kvizu; ponovna ocjena mijenja staru.</li></ul>
+<h3 id="popis-kvizova-i-filtar-prijatelji-prvo">Popis kvizova i filtar „Prijatelji prvo”</h3>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    L[&quot;Stranica Kvizovi&lt;br/&gt;pretraga, kategorija, redoslijed&quot;] --&gt; P{&quot;Prijavljen i uključeno&lt;br/&gt;„Prijatelji prvo”?&quot;}
+    P -- ne --&gt; API[&quot;quiz-list.js dohvaća GET /api/v1/kvizovi&lt;br/&gt;(bez osvježavanja stranice)&quot;]
+    P -- da --&gt; SRV[&quot;Poslužitelj iscrtava popis&lt;br/&gt;(API nema sesiju, pa ne zna tko je prijatelj)&quot;]
+    SRV --&gt; F[&quot;Friendship::friendIds(korisnik)&quot;]
+    F --&gt; O[&quot;ORDER BY (autor je prijatelj) DESC,&lt;br/&gt;zatim odabrani redoslijed&quot;]
+    O --&gt; R[&quot;Kvizovi prijatelja na vrhu s oznakom „Od prijatelja”,&lt;br/&gt;zatim ostali&quot;]
+    API --&gt; R2[&quot;Običan redoslijed&quot;]</pre></div>
+<h2 id="9-prijateljstva">9. Prijateljstva</h2>
+<div class="diagram"><pre class="mermaid">stateDiagram-v2
+    state &quot;Nisu prijatelji&quot; as none
+    state &quot;Zahtjev poslan&quot; as pending
+    state &quot;Prijatelji&quot; as friends
+    [*] --&gt; none
+    none --&gt; pending: A šalje zahtjev B-u (B dobiva obavijest)
+    pending --&gt; friends: B prihvaća (A dobiva obavijest)
+    pending --&gt; friends: B i sam pošalje zahtjev A-u (automatsko prihvaćanje)
+    pending --&gt; none: B odbija ili A povlači zahtjev
+    friends --&gt; none: bilo tko ukloni prijatelja</pre></div>
+<p>Zahtjev se ne može poslati sebi, nepostojećem ili deaktiviranom korisniku, ni nekome tko je već prijatelj ili već ima zahtjev na čekanju.</p>
+<h2 id="10-izazovi">10. Izazovi</h2>
+<div class="diagram"><pre class="mermaid">stateDiagram-v2
+    state &quot;Na čekanju&quot; as pending
+    state &quot;Završen&quot; as completed
+    state &quot;Odbijen&quot; as declined
+    [*] --&gt; pending: izazivač riješio kviz i izaziva PRIJATELJA (prijatelj dobiva obavijest)
+    note right of pending
+        Kod kviza „Samo jedan pokušaj” ne može se
+        izazvati prijatelj koji ga je već riješio.
+    end note
+    pending --&gt; completed: izazvani riješi isti kviz (izazivač dobiva ishod)
+    pending --&gt; declined: izazvani odbije (izazivač dobiva obavijest)
+    completed --&gt; [*]
+    declined --&gt; [*]</pre></div>
+<p>Pobjednik: <strong>veća točnost</strong>, a kod iste točnosti <strong>kraće vrijeme</strong>. Isto vrijeme je neriješeno. Za isti kviz i istog prijatelja može postojati samo jedan izazov na čekanju.</p>
+<h2 id="11-zahtjev-za-ulogu-kreatora">11. Zahtjev za ulogu kreatora</h2>
+<div class="diagram"><pre class="mermaid">stateDiagram-v2
+    state &quot;Na čekanju&quot; as pending
+    state &quot;Odobren&quot; as approved
+    state &quot;Odbijen&quot; as rejected
+    [*] --&gt; pending: korisnik pošalje zahtjev (najviše jedan na čekanju)
+    pending --&gt; approved: admin odobri (uloga postaje KREATOR)
+    pending --&gt; rejected: admin odbije
+    rejected --&gt; pending: korisnik može poslati novi zahtjev
+    approved --&gt; [*]</pre></div>
+<p>Kad je zahtjev odobren, obavijest dobivaju korisnik i svi njegovi prijatelji. Kod odbijanja obavijest dobiva samo korisnik. Odluka se sprema u transakciji, pa se isti zahtjev ne može obraditi dvaput.</p>
+<h2 id="12-kviz-dana">12. Kviz dana</h2>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    KR[&quot;Kreator: Predloži za kviz dana&lt;br/&gt;(samo objavljen vlastiti kviz,&lt;br/&gt;jedan prijedlog na čekanju)&quot;] --&gt; N1[&quot;Svi administratori dobivaju obavijest&quot;]
+    N1 --&gt; AD{&quot;Administrator&quot;}
+    AD -- &quot;prihvati za dan&quot; --&gt; P1[&quot;Taj kviz je kviz dana&lt;br/&gt;(zamjenjuje prethodni za taj dan)&lt;br/&gt;kreator dobiva obavijest&quot;]
+    AD -- odbij --&gt; P2[&quot;Prijedlog odbijen&lt;br/&gt;kreator dobiva obavijest&quot;]
+    AD -- &quot;sam odabere kviz i dan&quot; --&gt; P3[&quot;Ručno postavljen kviz dana&quot;]
+    AD -- &quot;ukloni za dan&quot; --&gt; AU
+    DAN[&quot;Prikaz na početnoj za danas&quot;] --&gt; Q{&quot;Postoji ručni izbor&lt;br/&gt;i kviz je još dostupan?&quot;}
+    Q -- da --&gt; P4[&quot;Prikaži ručno odabrani&quot;]
+    Q -- ne --&gt; AU[&quot;Automatski izbor:&lt;br/&gt;objavljeni i dostupni kvizovi,&lt;br/&gt;svaki dan sljedeći po redu&quot;]</pre></div>
+<p>Kviz dana bira <strong>samo administrator</strong>. Kreator ga može samo predložiti.</p>
+<h2 id="13-novosti">13. Novosti</h2>
+<div class="diagram"><pre class="mermaid">stateDiagram-v2
+    state &quot;Nacrt&quot; as draft
+    state &quot;Objavljena&quot; as published
+    [*] --&gt; draft: admin spremi novost
+    [*] --&gt; published: admin spremi i odmah objavi
+    draft --&gt; published: objavi
+    published --&gt; draft: povuci iz javnog prikaza
+    draft --&gt; [*]: obriši
+    published --&gt; [*]: obriši</pre></div>
+<ul><li>Novosti piše samo administrator (uređivač Quill, HTML se sanitizira). Mogu imati kategoriju i poveznicu na objavljeni kviz.</li><li>Javno se vide samo objavljene. Nacrt vraća <strong>404</strong> svima osim administratoru.</li><li>U zvoncu, na kartici „Novosti”, prijavljeni korisnik vidi novosti koje još nije otvorio. Otvaranje ili ✕ bilježi da ju je vidio (tablica <code>announcement_reads</code>); novost ostaje na stranici /obavijesti.</li></ul>
+<h2 id="14-osobne-obavijesti-zvonce">14. Osobne obavijesti (zvonce)</h2>
+<div class="diagram"><pre class="mermaid">flowchart LR
+    F1[&quot;Zahtjev za prijateljstvo&quot;] --&gt; T1[&quot;primatelj&quot;]
+    F2[&quot;Prihvaćeno prijateljstvo&quot;] --&gt; T2[&quot;pošiljatelj zahtjeva&quot;]
+    C1[&quot;Odobren zahtjev za kreatora&lt;br/&gt;ili admin promijeni ulogu u kreator&quot;] --&gt; T3[&quot;korisnik i svi njegovi prijatelji&quot;]
+    C2[&quot;Odbijen zahtjev za kreatora&quot;] --&gt; T4[&quot;korisnik&quot;]
+    I1[&quot;Novi izazov&quot;] --&gt; T5[&quot;izazvani prijatelj&quot;]
+    I2[&quot;Izazov odbijen ili završen&quot;] --&gt; T6[&quot;izazivač&quot;]
+    D1[&quot;Prijedlog za kviz dana&quot;] --&gt; T7[&quot;svi administratori&quot;]
+    D2[&quot;Prijedlog prihvaćen ili odbijen&quot;] --&gt; T8[&quot;kreator koji je predložio&quot;]
+    Q1[&quot;Prva objava kviza&quot;] --&gt; T9[&quot;autorovi prijatelji&quot;]</pre></div>
+<ul><li>Kartica <strong>„Za mene”</strong>: zadnjih 20 osobnih obavijesti. Otvaranjem zvonca sve postaju pročitane.</li><li>✕ briše jednu obavijest, „Obriši sve” briše sve vlastite obavijesti.</li><li>Obavijest se <strong>ne</strong> šalje za: povlačenje ili brisanje kviza, ocjene, uklanjanje prijatelja, deaktivaciju, ručno postavljanje kviza dana.</li></ul>
+<h2 id="15-vlastiti-rest-api">15. Vlastiti REST API</h2>
+<div class="diagram"><pre class="mermaid">sequenceDiagram
+    autonumber
+    actor K as Klijent (curl, Swagger UI)
+    participant API as /api/v1
+    participant T as ApiToken
+    participant DB as MySQL
+    K-&gt;&gt;API: GET /kvizovi?q=rim&amp;page=1
+    API--&gt;&gt;K: 200 JSON (data + meta), samo objavljeni kvizovi
+    K-&gt;&gt;API: POST /kvizovi bez tokena
+    API--&gt;&gt;K: 401 + WWW-Authenticate: Bearer
+    K-&gt;&gt;API: POST /kvizovi + Authorization: Bearer qh_...
+    API-&gt;&gt;T: SHA-256 tokena postoji? račun aktivan?
+    T-&gt;&gt;DB: SELECT po hashu
+    alt uloga korisnik
+        API--&gt;&gt;K: 403
+    end
+    API-&gt;&gt;API: Content-Type JSON? tijelo do 1 MB? JSON Schema?
+    alt neispravni podaci
+        API--&gt;&gt;K: 400 + popis grešaka po poljima
+    else ispravno
+        API-&gt;&gt;DB: INSERT (uvijek nacrt)
+        API--&gt;&gt;K: 201 + Location: /api/v1/kvizovi/12
+    end</pre></div>
+<p>Token izrađuje kreator ili administrator na profilu. Prikazuje se samo jednom, a u bazi se čuva samo njegov SHA-256 hash. Detalji su u <a href="API.md">API.md</a>.</p>
+<h2 id="16-uvoz-pitanja-iz-open-trivia-db">16. Uvoz pitanja iz Open Trivia DB</h2>
+<div class="diagram"><pre class="mermaid">sequenceDiagram
+    autonumber
+    actor R as Kreator
+    participant C as TriviaImportController
+    participant O as OpenTriviaClient
+    participant S as opentdb.com
+    R-&gt;&gt;C: otvori Uvoz (vlastiti kviz)
+    C-&gt;&gt;O: kategorije
+    alt u predmemoriji mlađoj od 24 h
+        O--&gt;&gt;C: spremljene kategorije + vrijeme dohvata
+    else
+        O-&gt;&gt;S: GET /api_category.php (timeout 8 s)
+        S--&gt;&gt;O: popis kategorija
+    end
+    R-&gt;&gt;C: broj (1-20), kategorija, težina
+    C-&gt;&gt;O: questions(...)
+    O-&gt;&gt;O: prošlo 5 s od zadnjeg zahtjeva? (ograničenje servisa)
+    O-&gt;&gt;S: GET /api.php?amount=...
+    alt timeout, mrežna greška, HTTP greška, kriv JSON
+        O--&gt;&gt;R: 502 + razumljiva poruka, zapis u storage/logs/app.log
+    else ispravno
+        O--&gt;&gt;C: pitanja (provjerena polja, dekodiran tekst)
+        C-&gt;&gt;C: spremi u jednoj transakciji kao NEODOBRENA, preskoči duplikate
+        C--&gt;&gt;R: „Uvezeno pitanja: N. Pregledajte ih i odobrite prije objave.”
+    end</pre></div>
+<hr>
+<h2 id="17-sto-se-moze-dogadati-po-ulogama">17. Što se može događati po ulogama</h2>
+<h3 id="posjetitelj-nije-prijavljen">Posjetitelj (nije prijavljen)</h3>
+<div class="table"><table><thead><tr><th>Radnja</th><th>Što se dogodi</th></tr></thead><tbody><tr><td>Otvori početnu, kvizove, novosti</td><td>vidi samo <strong>objavljene</strong> kvizove i novosti, kviz dana i rang liste</td></tr><tr><td>Pretraži ili filtrira kvizove/novosti</td><td>rezultati sa straničenjem; bez rezultata poruka „Nema rezultata”</td></tr><tr><td>Otvori nacrt ili povučen kviz izravnom adresom</td><td><strong>404</strong></td></tr><tr><td>Klikne „Rješavaj”, otvori profil, prijatelje, administraciju</td><td>preusmjerenje na <strong>/prijava</strong> s porukom</td></tr><tr><td>Registrira se</td><td>dobiva ulogu <strong>korisnik</strong> i odmah je prijavljen; neispravan unos daje poruke uz polja</td></tr><tr><td>Prijavi se s krivom lozinkom ili nepostojećim e-mailom</td><td>ista poruka „Neispravan e-mail ili lozinka.”</td></tr><tr><td>Prijavi se deaktiviranim računom</td><td>poruka da je račun deaktiviran</td></tr><tr><td>Koristi API bez tokena</td><td>GET radi (samo objavljeno), POST/PATCH/DELETE vraćaju <strong>401</strong></td></tr></tbody></table></div>
+<h3 id="korisnik">Korisnik</h3>
+<div class="table"><table><thead><tr><th>Radnja</th><th>Što se dogodi</th></tr></thead><tbody><tr><td>Rješava kviz</td><td>samo objavljen, u razdoblju dostupnosti i s odobrenim pitanjima; inače poruka</td></tr><tr><td>Ponovno rješava kviz s oznakom „Samo jedan pokušaj”</td><td>ne može: umjesto gumba vidi poruku i poveznicu na svoj rezultat</td></tr><tr><td>Uključi „Prijatelji prvo” na popisu kvizova</td><td>kvizovi prijatelja su na vrhu (oznaka „Od prijatelja”), zatim ostali, po odabranom redoslijedu</td></tr><tr><td>Prekorači vremensko ograničenje</td><td>nakon 10 s tolerancije pokušaj se boduje s 0 bodova</td></tr><tr><td>Otvori tuđi rezultat (<code>/pokusaji/{id}/rezultat</code>)</td><td><strong>403</strong></td></tr><tr><td>Ocijeni kviz</td><td>samo ako ga je riješio; 1-5, jedna ocjena po kvizu (nova zamjenjuje staru); može obrisati svoju</td></tr><tr><td>Šalje zahtjev za prijateljstvo</td><td>primatelj dobiva obavijest; ako je primatelj već njemu poslao zahtjev, odmah postaju prijatelji</td></tr><tr><td>Izazove prijatelja</td><td>samo prijatelja i samo za kviz koji je sam riješio; kod kviza s jednim pokušajem ne može izazvati prijatelja koji ga je već riješio; prijatelj dobiva obavijest</td></tr><tr><td>Dobije izazov</td><td>može ga odbiti ili riješiti kviz; izazivač dobiva ishod</td></tr><tr><td>Pošalje zahtjev za kreatora</td><td>jedan na čekanju; nakon odluke administratora dobiva obavijest</td></tr><tr><td>Otvori administraciju ili CMS kvizova</td><td><strong>403</strong></td></tr><tr><td>Pokuša promijeniti svoju ulogu ili tuđe podatke</td><td>poslužitelj to ne dopušta (uloga se mijenja samo u administraciji)</td></tr><tr><td>Bude deaktiviran dok je prijavljen</td><td>na sljedećem kliku postaje posjetitelj</td></tr></tbody></table></div>
+<h3 id="kreator-urednik">Kreator (urednik)</h3>
+<div class="table"><table><thead><tr><th>Radnja</th><th>Što se dogodi</th></tr></thead><tbody><tr><td>Stvori kviz</td><td>uvijek nacrt; pitanja može upisati odmah na obrascu ili kasnije; neobavezno uključi „Kviz se može riješiti samo jednom”</td></tr><tr><td>Doda pitanje ručno</td><td>zadano odobreno (kreator ga je sam napisao)</td></tr><tr><td>Uveze pitanja iz Open Trivia DB</td><td>pitanja su na engleskom i <strong>neodobrena</strong>; kvar servisa daje razumljivu poruku</td></tr><tr><td>Objavi kviz</td><td>samo ako ima barem jedno pitanje i sva su odobrena; prijatelji dobivaju obavijest (prvi put)</td></tr><tr><td>Povuče kviz</td><td>nestaje iz javnog prikaza i API-ja (404)</td></tr><tr><td>Obriše kviz</td><td>nakon potvrde; brišu se i pitanja, pokušaji, ocjene i izazovi</td></tr><tr><td>Otvori ili mijenja <strong>tuđi</strong> kviz (web ili API)</td><td><strong>403</strong></td></tr><tr><td>Predloži kviz za kviz dana</td><td>samo objavljen vlastiti kviz; administratori dobivaju obavijest</td></tr><tr><td>Izradi API token</td><td>prikazuje se jednom; s njim radi POST/PATCH/DELETE samo na vlastitim kvizovima</td></tr><tr><td>Bude vraćen u ulogu korisnika</td><td>gubi pristup CMS-u; kvizovi ostaju; token više ne može mijenjati podatke (403)</td></tr></tbody></table></div>
+<h3 id="administrator">Administrator</h3>
+<div class="table"><table><thead><tr><th>Radnja</th><th>Što se dogodi</th></tr></thead><tbody><tr><td>Upravlja svim kvizovima</td><td>sve što i kreator, ali za sve kvizove</td></tr><tr><td>Mijenja ulogu korisnika</td><td>ne može sebi; promjena korisnik → kreator šalje obavijest</td></tr><tr><td>Deaktivira korisnika</td><td>ne može sebe; korisnik i njegovi API tokeni odmah gube pristup</td></tr><tr><td>Odobri ili odbije zahtjev za kreatora</td><td>korisnik dobiva obavijest; kod odobrenja i njegovi prijatelji</td></tr><tr><td>Obriše kategoriju</td><td>moguće samo ako nema nijedan kviz (inače poruka); novosti te kategorije ostaju bez kategorije</td></tr><tr><td>Piše novosti</td><td>nacrt ili objava; povlačenje vraća u nacrt</td></tr><tr><td>Postavi kviz dana</td><td>iz prijedloga (kreator dobiva obavijest) ili ručno; samo za danas ili budući dan</td></tr><tr><td>Obriše tuđu ocjenu</td><td>moderiranje komentara</td></tr><tr><td>Pregleda statistiku</td><td>brojke, rješavanja po danima, točnost po kategorijama</td></tr></tbody></table></div>
+<h2 id="18-rubni-slucajevi-i-poznata-ogranicenja">18. Rubni slučajevi i poznata ograničenja</h2>
+<p>Ponašanja koja je dobro znati (provjereno u kodu):</p>
+<ul><li>Odobrenje pitanja može se ukloniti i kad je kviz objavljen. Kviz ostaje objavljen, a u rješavanju se prikazuju samo odobrena pitanja. Ako ne ostane nijedno, rješavanje javlja da kviz nema odobrenih pitanja.</li><li>Razdoblje dostupnosti provjerava se pri <strong>početku</strong> rješavanja. Pokušaj započet prije isteka može se predati i nakon kraja razdoblja.</li><li>Kviz se može „povući” i dok je nacrt; tada je samo označen kao povučen.</li><li>Ponovna objava povučenog kviza ne šalje obavijest prijateljima (šalje se samo pri prvoj objavi).</li><li>Izazivač ne može sam otkazati izazov; uklanjanje prijatelja ne zatvara izazove na čekanju.</li><li>Prijava nema ograničenje broja pokušaja, a e-mail se ne potvrđuje porukom.</li><li>Uvoz iz Open Trivia DB podržava samo kategorije servisa i engleski jezik (vidi README, „Ograničenja i moguće nadogradnje”).</li></ul>
+</main>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'strict' });
+</script>
+</body>
+</html>

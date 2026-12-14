@@ -113,6 +113,7 @@ final class QuizApiController extends ApiController
             'available_from'     => $quiz['available_from'],
             'available_until'    => $quiz['available_until'],
             'time_limit_seconds' => array_key_exists('time_limit_seconds', $in) ? $in['time_limit_seconds'] : $quiz['time_limit_seconds'],
+            'single_attempt'     => (int) $quiz['single_attempt'],   // mijenja se samo u CMS-u, PATCH ga zadržava
         ];
         Quiz::update((int) $quiz['id'], $data);
         if (isset($in['status']) && $in['status'] !== $quiz['status']) {
@@ -243,6 +244,7 @@ final class QuizApiController extends ApiController
             'author'             => $q['author'],
             'image_url'          => $q['image_path'] ? absolute_url('/' . $q['image_path']) : null,
             'time_limit_seconds' => $q['time_limit_seconds'] !== null ? (int) $q['time_limit_seconds'] : null,
+            'single_attempt'     => (bool) $q['single_attempt'],
             'available_from'     => iso_date($q['available_from']),
             'available_until'    => iso_date($q['available_until']),
             'created_at'         => iso_date($q['created_at']),

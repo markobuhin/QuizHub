@@ -403,3 +403,15 @@ body .ql-editor.ql-blank::before { color: var(--muted); }
 .daily-table td { vertical-align: top; }
 .daily-box form { max-width: 520px; }
 .inline-row input[type=date] { width: auto; }
+
+/* Obrazac "Novi kviz": pitanja se mogu upisati odmah */
+.new-questions { margin: 1.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.new-questions h2 { margin: 0 0 .25rem; }
+.new-question { position: relative; }
+.new-question-remove { position: absolute; top: .35rem; right: .75rem; }
+.new-questions [data-add-question] { margin-bottom: 1rem; }
+.new-questions .btn[hidden], .new-question [data-choice-block][hidden], .new-question [data-fillin-block][hidden] { display: none; }
+/* Popis kvizova: kvačica "Prijatelji prvo" u traci s filtrima */
+.filter-bar > .filter-check { flex: 0 0 auto; display: flex; align-items: center; height: 2.75rem; }
+.filter-bar .filter-check input { height: 1.1rem; width: 1.1rem; }
+.filter-check .check { margin: 0; white-space: nowrap; }

@@ -8,14 +8,15 @@ Ručni scenariji provedeni su preko preglednika i cURL-a.
 ```bash
 php tests/run.php
 ```
-33 provjere poslovne logike koje ne trebaju bazu:
+40 provjera poslovne logike koje ne trebaju bazu:
 - bodovanje sve tri vrste pitanja, uključujući pokušaj podmetanja ID-a odgovora iz drugog pitanja
 - JSON Schema s valjanim i nevaljanim primjerom
 - XML izlaz API-ja
+- provjera unosa pitanja (sve tri vrste, prazni blokovi na obrascu „Novi kviz”)
 - sanitizacija HTML-a
 - svaka API ruta dokumentirana u OpenAPI specifikaciji
 
-Rezultat: **Prošlo: 33, palo: 0**.
+Rezultat: **Prošlo: 40, palo: 0**.
 
 ## Scenariji iz uputa (pogl. 13)
 
@@ -131,3 +132,35 @@ Ispitano u pregledniku (Edge, upravljan skriptom preko DevTools protokola) na kv
 | 80 | „Odobri odabrana” bez ijedne kvačice | 422 (fetch) / poruka o grešci (bez JS-a) | ✅ |
 | 81 | Bez JavaScripta: „Odobri” / „Odobri odabrana” | preusmjerenje na `…/uredi#pitanje-N` / `…/uredi#pitanja`, korisnik ostaje na istom mjestu | ✅ |
 | 82 | Zahtjev bez CSRF tokena | 403 | ✅ 403 |
+
+## Pitanja na obrascu „Novi kviz” (14.12.)
+
+Ispitano curlom kao kreator i u pregledniku (Edge, upravljan skriptom preko DevTools protokola). Baza je nakon testa vraćena iz sigurnosne kopije.
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 83 | Obrazac „Novi kviz” | prikazuje se jedan prazan blok pitanja i gumb „+ Dodaj još jedno pitanje”; „Ukloni pitanje” skriven dok postoji samo jedan blok | ✅ |
+| 84 | Dva puta „+ Dodaj još jedno pitanje”, zatim vrsta „Nadopunjavanje” u drugom bloku | 3 bloka (Pitanje 1–3), drugi prikazuje polje za prihvatljive odgovore umjesto ponuđenih | ✅ |
+| 85 | „Ukloni pitanje” na prvom bloku | blok nestaje, ostali se prenumeriraju (1, 2) | ✅ |
+| 86 | Spremanje s 2 ispravna pitanja i jednim praznim blokom | kviz (nacrt) i 2 pitanja s odgovorima, prazan blok preskočen; pitanje bez kvačice „odobreno” sprema se kao neodobreno | ✅ |
+| 87 | Jedno ispravno i jedno neispravno pitanje (dva točna kod „jedan točan odgovor”) | 422, poruka uz pitanje, upisani podaci ostaju; **ne sprema se ni kviz ni ispravno pitanje** | ✅ |
+| 88 | Spremanje bez pitanja | kviz se sprema kao i prije, poruka da treba dodati pitanja | ✅ |
+| 89 | Postojeći obrazac „+ Dodaj pitanje” nakon izmjene (ispravno i neispravno pitanje) | 302 / 422 s istim porukama kao prije | ✅ |
+
+## „Prijatelji prvo” i kviz s jednim pokušajem (14.12.)
+
+Ispitano curlom i u pregledniku (Edge) kao `korisnik` (prijatelj s `kreator`), `korisnik2` i `kreator`. Baza je nakon testa vraćena iz sigurnosne kopije.
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 90 | Popis kvizova kao prijavljen korisnik / kao posjetitelj | kvačica „Prijatelji prvo” vidljiva samo prijavljenom | ✅ |
+| 91 | „Prijatelji prvo” uključeno (najnoviji) | 5 kvizova prijatelja `kreator` na vrhu s oznakom „Od prijatelja”, zatim ostali; ukupan broj isti | ✅ |
+| 92 | „Prijatelji prvo” + „Najbolje ocijenjeni”, pa 2. stranica | unutar obje skupine vrijedi sortiranje po ocjeni; straničenje zadržava filtar | ✅ |
+| 93 | Posjetitelj otvori `?prijatelji=1` | parametar se zanemaruje, običan redoslijed | ✅ |
+| 94 | Klik na kvačicu (JavaScript) | stranica se učita s `?prijatelji=1` (popis iscrtava poslužitelj, jer API nema sesiju) | ✅ |
+| 95 | Kreator stvori kviz s kvačicom „Kviz se može riješiti samo jednom” | spremljeno (`single_attempt = 1`), kvačica ostaje uključena na obrascu „Uredi” | ✅ |
+| 96 | Detalj takvog kviza prije rješavanja | oznaka „Samo jedan pokušaj” i napomena „Imate samo jedan pokušaj.” | ✅ |
+| 97 | Rješavanje pa ponovni klik „Riješi kviz” (POST) | preusmjerenje na postojeći rezultat s porukom; u bazi samo 1 pokušaj; na detalju umjesto gumba „Pogledaj svoj rezultat” | ✅ |
+| 98 | Nedovršen pokušaj kojem je isteklo vrijeme, pa ponovni start | pokušaj se zaključa s 0 bodova i otvara se njegov rezultat; novi pokušaj se ne stvara | ✅ |
+| 99 | Izazov prijatelju koji kviz nije riješio / koji ga je već riješio | poslan / „Taj prijatelj je već riješio ovaj kviz...” | ✅ |
+| 100 | API: `GET /kvizovi/{id}` i `PATCH` naslova | `"single_attempt": true`; nakon PATCH-a vrijednost ostaje `true` | ✅ |
