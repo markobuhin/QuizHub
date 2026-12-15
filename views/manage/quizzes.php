@@ -6,7 +6,7 @@
 <form method="get" action="<?= e(url('/upravljanje/kvizovi')) ?>" class="filter-bar" role="search">
     <div>
         <label for="cms-q">Pretraži kvizove</label>
-        <input type="search" id="cms-q" name="q" value="<?= e($search) ?>" maxlength="100"
+        <input type="text" id="cms-q" name="q" value="<?= e($search) ?>" maxlength="100"
                placeholder="<?= $isAdmin ? 'naslov, sažetak, ključne riječi, kategorija ili autor' : 'naslov, sažetak, ključne riječi ili kategorija' ?>">
     </div>
     <div>
