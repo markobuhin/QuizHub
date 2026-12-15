@@ -178,27 +178,66 @@ final class Quiz
         return $stmt->fetch() ?: null;
     }
 
-    public static function countForManagement(?int $authorId): int
+    /** Statusi po kojima se može filtrirati popis u CMS-u. */
+    public const STATUSES = ['draft', 'published', 'withdrawn'];
+
+    /**
+     * Uvjet za popis u CMS-u: kreator vidi samo svoje kvizove ($authorId), administrator sve (null).
+     * Pretraga: svaka riječ u naslovu, sažetku, ključnim riječima, kategoriji ili imenu autora; filtar po statusu.
+     */
+    private static function managementWhere(?int $authorId, string $search, ?string $status): array
     {
-        $stmt = Database::pdo()->prepare('SELECT COUNT(*) FROM quizzes WHERE (:a IS NULL OR author_id = :a2)');
-        $stmt->execute(['a' => $authorId, 'a2' => $authorId]);
+        $where = [];
+        $params = [];
+        if ($authorId !== null) {
+            $where[] = 'q.author_id = :author';
+            $params['author'] = $authorId;
+        }
+        if ($status !== null && in_array($status, self::STATUSES, true)) {
+            $where[] = 'q.status = :status';
+            $params['status'] = $status;
+        }
+        $words = array_slice(preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
+        foreach ($words as $i => $word) {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word) . '%';
+            $where[] = "(q.title LIKE :m{$i}a OR q.summary LIKE :m{$i}b OR q.keywords LIKE :m{$i}c
+                         OR c.name LIKE :m{$i}d OR u.username LIKE :m{$i}e)";
+            foreach (['a', 'b', 'c', 'd', 'e'] as $suffix) {
+                $params["m{$i}{$suffix}"] = $like;
+            }
+        }
+        return [$where === [] ? '1 = 1' : implode(' AND ', $where), $params];
+    }
+
+    public static function countForManagement(?int $authorId, string $search = '', ?string $status = null): int
+    {
+        [$where, $params] = self::managementWhere($authorId, $search, $status);
+        $stmt = Database::pdo()->prepare(
+            "SELECT COUNT(*) FROM quizzes q
+             JOIN categories c ON c.id = q.category_id
+             JOIN users u ON u.id = q.author_id
+             WHERE $where"
+        );
+        $stmt->execute($params);
         return (int) $stmt->fetchColumn();
     }
 
-    public static function listForManagement(?int $authorId, int $limit, int $offset): array
+    public static function listForManagement(?int $authorId, int $limit, int $offset, string $search = '', ?string $status = null): array
     {
+        [$where, $params] = self::managementWhere($authorId, $search, $status);
         $stmt = Database::pdo()->prepare(
-            'SELECT q.id, q.title, q.status, q.updated_at, q.author_id, c.name AS category, u.username AS author,
+            "SELECT q.id, q.title, q.status, q.friends_only, q.updated_at, q.author_id, c.name AS category, u.username AS author,
                     (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id) AS total_questions,
                     (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id AND x.approved = 1) AS approved_questions
              FROM quizzes q
              JOIN categories c ON c.id = q.category_id
              JOIN users u ON u.id = q.author_id
-             WHERE (:a IS NULL OR q.author_id = :a2)
-             ORDER BY q.updated_at DESC, q.id DESC LIMIT :limit OFFSET :offset'
+             WHERE $where
+             ORDER BY q.updated_at DESC, q.id DESC LIMIT :limit OFFSET :offset"
         );
-        $stmt->bindValue(':a', $authorId, $authorId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-        $stmt->bindValue(':a2', $authorId, $authorId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();

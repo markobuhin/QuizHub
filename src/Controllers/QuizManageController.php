@@ -29,13 +29,18 @@ final class QuizManageController extends Controller
     {
         Auth::requireRole('creator', 'admin');
         $authorId = Auth::hasRole('admin') ? null : Auth::id();
-        $pager = Paginator::make(Quiz::countForManagement($authorId), self::PER_PAGE);
+        // Pretraga i filtar po statusu (nepoznat status iz URL-a se zanemaruje).
+        $search = mb_substr(get('q'), 0, 100);
+        $status = in_array(get('status'), Quiz::STATUSES, true) ? get('status') : null;
+        $pager = Paginator::make(Quiz::countForManagement($authorId, $search, $status), self::PER_PAGE);
 
         View::render('manage/quizzes', [
             'title'   => 'Upravljanje kvizovima',
-            'quizzes' => Quiz::listForManagement($authorId, self::PER_PAGE, $pager['offset']),
+            'quizzes' => Quiz::listForManagement($authorId, self::PER_PAGE, $pager['offset'], $search, $status),
             'pager'   => $pager,
             'isAdmin' => Auth::hasRole('admin'),
+            'search'  => $search,
+            'status'  => $status,
         ]);
     }
 

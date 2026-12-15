@@ -38,6 +38,15 @@ if (!str_contains((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH
     session_start();
 }
 
+// Sigurnosna zaglavlja za sve odgovore: preglednik ne pogađa vrstu sadržaja, stranica se ne smije
+// umetati u tuđi <iframe> (clickjacking), a puna adresa se ne šalje drugim stranicama. PHP ne otkriva verziju.
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header_remove('X-Powered-By');
+}
+
 // Greske se zapisuju u log, a korisnik vidi opcu poruku (bez SQL-a, putanja i lozinki).
 set_exception_handler(static function (Throwable $e): void {
     $dir = ROOT_PATH . '/storage/logs';

@@ -155,4 +155,6 @@ $router->get('/api/v1/kategorije',              [CategoryApiController::class, '
 $router->get('/api/v1/openapi.json',            [DocsApiController::class, 'spec']);
 $router->get('/api/docs',                       [DocsApiController::class, 'ui']);
 
-$router->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);
+// HEAD je isto što i GET, samo bez tijela (tijelo odbacuje Apache).
+$method = $_SERVER['REQUEST_METHOD'] === 'HEAD' ? 'GET' : $_SERVER['REQUEST_METHOD'];
+$router->dispatch($method, $_SERVER['REQUEST_URI']);

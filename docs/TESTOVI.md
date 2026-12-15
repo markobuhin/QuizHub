@@ -20,6 +20,17 @@ php tests/run.php
 
 Rezultat: **Prošlo: 50, palo: 0**.
 
+## Završna provjera uživo (15.12.2026.)
+
+Prije predaje svi scenariji iz ovog dokumenta ponovno su provjereni **uživo**, skriptom koja kroz preglednik (Edge, Playwright) i izravnim API pozivima radi kao posjetitelj, korisnik, kreator i administrator, a stanje provjerava i u bazi. Baza je prije provjere spremljena i poslije vraćena.
+
+| Skup provjera | Rezultat |
+|---|---|
+| registracija, prijava, sesija, ovlasti, CMS kviza, pretraga u CMS-u, javni dio, rješavanje, vlastiti API, vanjski servis (uspjeh i sva tri kvara), sigurnost datoteka i XSS, novosti i kategorije, prijatelji, ocjene, izazovi, kviz dana, odobravanje pitanja, zahtjevi za kreatora, mobitel 390 px, tamni način | **226 / 226** |
+| kviz „samo za prijatelje” (gost, prijatelj, ne-prijatelj, administrator, API s tokenom i bez njega, kviz dana) | **36 / 36** |
+| sve glavne stranice za sve četiri uloge: status, bez PHP upozorenja i JavaScript grešaka | **47 / 47** |
+| automatizirani testovi (`php tests/run.php`) | **50 / 50** |
+
 ## Scenariji iz uputa (pogl. 13)
 
 | # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
@@ -47,7 +58,7 @@ Rezultat: **Prošlo: 50, palo: 0**.
 | 20 | API: neispravan parametar straničenja (`?page=abc`) | 400 | ✅ |
 | 21 | Nedostupnost vanjskog API-ja (`TRIVIA_MOCK=timeout`, `error`, `invalid`) | razumljiva poruka, aplikacija radi dalje | ✅ 502 s porukom; kategorije iz spremljenih podataka uz napomenu |
 | 22 | Prijenos nedopuštene datoteke (PHP kod preimenovan u `.jpg`) | odbijeno prema stvarnom tipu | ✅ 422 „Dopuštene su samo JPG, PNG i WebP slike.” |
-| 23 | Prikaz na mobilnom uređaju | nije u opsegu: aplikacija je namijenjena računalu (nema prilagodbe uskim ekranima) | — |
+| 23 | Prikaz na mobilnom uređaju | sučelje se prilagođava širini | ✅ Edge, emulacija mobitela 390 px: početna, popis i detalj kviza, rješavanje, novosti, zvonce, prijatelji, uređivanje kviza i administracija |
 
 ## Dodatni scenariji (rješavanje kvizova)
 
@@ -129,7 +140,7 @@ Ispitano u pregledniku (Edge, upravljan skriptom preko DevTools protokola) na kv
 | 75 | „Ukloni odobrenje” | pitanje opet „Čeka odobrenje” i ponovno dobiva kvačicu | ✅ |
 | 76 | Označene 2 kvačice → „Odobri odabrana (2)” | obje odobrene, poruka „Odobreno pitanja: 2.”, kvačice nestaju, gumb onemogućen dok ništa nije označeno | ✅ |
 | 77 | „Odobri sva” | 12/12, traka s alatima se skriva | ✅ |
-| 78 | Traka „Odobri odabrana” dok se scrolla | lijepi se ispod zaglavlja | ✅ |
+| 78 | Traka „Odobri odabrana” dok se scrolla (računalo i mobitel 390 px) | lijepi se ispod zaglavlja | ✅ |
 | 79 | Grupno odobravanje s ID-jem pitanja iz tuđeg kviza i neispravnim ID-jem | tuđe pitanje se ne mijenja; poruka broji samo stvarno odobrena pitanja | ✅ |
 | 80 | „Odobri odabrana” bez ijedne kvačice | 422 (fetch) / poruka o grešci (bez JS-a) | ✅ |
 | 81 | Bez JavaScripta: „Odobri” / „Odobri odabrana” | preusmjerenje na `…/uredi#pitanje-N` / `…/uredi#pitanja`, korisnik ostaje na istom mjestu | ✅ |
@@ -186,3 +197,9 @@ Ispitano curlom i u pregledniku (Edge) kao `korisnik` (prijatelj s `kreator`), `
 | 118 | Prijateljstvo prestane / ponovno nastane | bivši prijatelj dobiva 404; ponovno prijatelj opet vidi kviz | ✅ |
 | 119 | Autor isključi opciju | kviz je opet vidljiv svima | ✅ |
 | 120 | Obrazac „Uredi kviz” za kviz samo za prijatelje | okvir „Kviz dana” objašnjava da takav kviz ne može biti kviz dana i ne nudi gumb „Predloži” (javni kviz ga i dalje nudi) | ✅ |
+| 121 | CMS: pretraga „rim” kao kreator / pojam iz tuđeg kviza | pronalazi „Rimsko Carstvo” / „Nema rezultata” (kreator ne vidi tuđe kvizove ni pretragom) | ✅ |
+| 122 | CMS: filtar po statusu, pretraga + status, nepoznat status `?status=hakiran`, znak `%` | samo nacrti / oba uvjeta / zanemaruje se / traži se doslovno | ✅ |
+| 123 | CMS kao administrator: pretraga po autoru i kategoriji | pronalazi kvizove autora *kreator* / kategorije Geografija; prikazuje broj pronađenih | ✅ |
+| 124 | Sigurnosna zaglavlja na web stranicama i API-ju | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`; nema `X-Powered-By` | ✅ |
+| 125 | Zahtjev `HEAD /` | 200 (kao GET, bez tijela) | ✅ |
+| 126 | Mobitel 390 px (emulacija): 8 javnih stranica, 6 stranica prijavljenog korisnika, 3 stranice CMS-a, zvonce | nijedna stranica nema vodoravno pomicanje; prozorčić zvonca stane u širinu ekrana | ✅ |

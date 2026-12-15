@@ -102,6 +102,7 @@ Ovlasti se provjeravaju na poslužitelju za svaku radnju i za svaki zapis. Kreat
 - pregled točnih odgovora nakon predaje
 
 **CMS za kvizove** (kreator za svoje, administrator za sve):
+- pregled i pretraživanje postojećih kvizova (naslov, sažetak, ključne riječi, kategorija, a administrator i autor) uz filtar po statusu (nacrt, objavljeno, povučeno)
 - uređivač obogaćenog teksta
 - slika (prijenos, zamjena, uklanjanje)
 - nacrt, objava, povlačenje i brisanje uz potvrdu

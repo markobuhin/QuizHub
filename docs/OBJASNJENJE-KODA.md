@@ -324,7 +324,7 @@ Kad JavaScript šalje obrazac preko `fetch`, dodaje zaglavlje `X-Requested-With:
 - gumb 🌙/☀️ postavlja `data-theme` na `<html>` i pamti izbor u `localStorage`,
 - mali skript u `<head>` layouta primijeni spremljeni izbor **prije** iscrtavanja, pa stranica ne bljesne svijetlo.
 
-Aplikacija je za sada namijenjena računalu: nema posebnih pravila za uske ekrane (mobitel), a `layout.php` nema `<meta name="viewport">`, pa mobitel prikazuje računalnu verziju umanjenu. `@media` se koristi samo za tamnu temu, smanjene animacije i način visokog kontrasta.
+Prikaz se prilagođava širini ekrana (`<meta name="viewport">` u `layout.php` i `@media` pravila u CSS-u), pa radi i na mobitelu: na uskom ekranu obrasci idu u jedan stupac, prozorčić zvonca zauzme širinu ekrana, a kartica kviza dana postaje okomita.
 
 ## 17. Testovi i pomoćne skripte
 
@@ -347,6 +347,8 @@ Aplikacija je za sada namijenjena računalu: nema posebnih pravila za uske ekran
 | zlonamjerna datoteka | stvarni MIME tip, veličina, nasumično ime, PHP se ne izvršava u uploads/ | `ImageUpload`, `.htaccess` |
 | curenje tajni | `.env` izvan gita i izvan weba | `.gitignore`, korijenski `.htaccess` |
 | curenje detalja greške | općenita poruka, detalji u logu | `bootstrap.php` |
+| clickjacking, pogađanje vrste sadržaja | zaglavlja `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`; PHP ne otkriva verziju (`X-Powered-By` uklonjen) | `bootstrap.php` |
+| tuđi privatni kviz | kviz „samo za prijatelje” ostalima vraća 404 | `Quiz::visibleSql`, `Quiz::canView` |
 | API tokeni | samo hash u bazi, provjera aktivnosti računa | `ApiToken` |
 | XML napadi | XML se samo izrađuje (XMLWriter), nikad ne parsira | `ApiResponse` |
 | dvostruka predaja | transakcija + `FOR UPDATE` | `Attempt::finish` |
