@@ -8,7 +8,7 @@ use PDO;
 
 final class Quiz
 {
-    private const CARD_SELECT = 'SELECT q.id, q.author_id, q.title, q.summary, q.image_path, q.published_at,
+    private const CARD_SELECT = 'SELECT q.id, q.author_id, q.title, q.summary, q.image_path, q.published_at, q.friends_only,
             q.category_id, c.name AS category, u.username AS author,
             (SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.id AND x.approved = 1) AS question_count,
             (SELECT ROUND(AVG(r.rating), 1) FROM quiz_ratings r WHERE r.quiz_id = q.id) AS avg_rating,
@@ -27,11 +27,46 @@ final class Quiz
 
     // ---------- javni dio (samo objavljeni kvizovi) ----------
 
-    /** Svaka ključna riječ mora se pojaviti u naslovu, sažetku, ključnim riječima, sadržaju ili nazivu kategorije. */
-    private static function publishedWhere(string $search, ?int $categoryId): array
+    /**
+     * Tko smije vidjeti objavljeni kviz: javni kviz svi, a kviz "samo za prijatelje" samo autor,
+     * prihvaćeni prijatelji autora i administrator. Isto pravilo u SQL-u (popisi) i u PHP-u (canView).
+     */
+    private static function visibleSql(?array $viewer, array &$params): string
     {
-        $where = ["q.status = 'published'"];
+        if ($viewer === null) {
+            return 'q.friends_only = 0';
+        }
+        if (($viewer['role'] ?? null) === 'admin') {
+            return '1 = 1';
+        }
+        $params['vis1'] = $params['vis2'] = $params['vis3'] = (int) $viewer['id'];
+        return "(q.friends_only = 0 OR q.author_id = :vis1 OR EXISTS (
+                    SELECT 1 FROM friendships fv WHERE fv.status = 'accepted'
+                      AND ((fv.requester_id = q.author_id AND fv.addressee_id = :vis2)
+                        OR (fv.addressee_id = q.author_id AND fv.requester_id = :vis3))))";
+    }
+
+    /** Smije li korisnik (null = neprijavljeni posjetitelj) vidjeti kviz s obzirom na opciju "samo za prijatelje". */
+    public static function canView(array $quiz, ?array $viewer): bool
+    {
+        if (empty($quiz['friends_only'])) {
+            return true;
+        }
+        if ($viewer === null) {
+            return false;
+        }
+        if (($viewer['role'] ?? null) === 'admin' || (int) $viewer['id'] === (int) $quiz['author_id']) {
+            return true;
+        }
+        $f = Friendship::between((int) $viewer['id'], (int) $quiz['author_id']);
+        return $f !== null && $f['status'] === 'accepted';
+    }
+
+    /** Svaka ključna riječ mora se pojaviti u naslovu, sažetku, ključnim riječima, sadržaju ili nazivu kategorije. */
+    private static function publishedWhere(string $search, ?int $categoryId, ?array $viewer = null): array
+    {
         $params = [];
+        $where = ["q.status = 'published'", self::visibleSql($viewer, $params)];
 
         $words = array_slice(preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
         foreach ($words as $i => $word) {
@@ -49,9 +84,10 @@ final class Quiz
         return [implode(' AND ', $where), $params];
     }
 
-    public static function countPublished(string $search, ?int $categoryId): int
+    /** $viewer = prijavljeni korisnik (null = samo javni kvizovi). */
+    public static function countPublished(string $search, ?int $categoryId, ?array $viewer = null): int
     {
-        [$where, $params] = self::publishedWhere($search, $categoryId);
+        [$where, $params] = self::publishedWhere($search, $categoryId, $viewer);
         $stmt = Database::pdo()->prepare("SELECT COUNT(*) FROM quizzes q JOIN categories c ON c.id = q.category_id WHERE $where");
         $stmt->execute($params);
         return (int) $stmt->fetchColumn();
@@ -61,9 +97,9 @@ final class Quiz
      * @param list<int> $friendsFirst ID-jevi prijatelja: njihovi kvizovi idu na vrh; unutar obje skupine vrijedi odabrano sortiranje
      */
     public static function searchPublished(string $search, ?int $categoryId, int $limit, int $offset, string $sort = 'najnoviji',
-                                           array $friendsFirst = []): array
+                                           array $friendsFirst = [], ?array $viewer = null): array
     {
-        [$where, $params] = self::publishedWhere($search, $categoryId);
+        [$where, $params] = self::publishedWhere($search, $categoryId, $viewer);
         $order = self::SORTS[$sort] ?? self::SORTS['najnoviji'];   // samo vrijednosti s popisa, nikad unos korisnika
         if ($friendsFirst !== []) {
             // ID-jevi dolaze iz baze i pretvaraju se u cijele brojeve, pa ih je sigurno umetnuti u IN (...).
@@ -82,9 +118,9 @@ final class Quiz
         return $stmt->fetchAll();
     }
 
-    public static function latestPublished(int $limit): array
+    public static function latestPublished(int $limit, ?array $viewer = null): array
     {
-        return self::searchPublished('', null, $limit, 0);
+        return self::searchPublished('', null, $limit, 0, 'najnoviji', [], $viewer);
     }
 
     /**
@@ -95,7 +131,7 @@ final class Quiz
     public static function dailyFor(string $date): ?array
     {
         $pdo = Database::pdo();
-        $available = "q.status = 'published'
+        $available = "q.status = 'published' AND q.friends_only = 0
             AND (q.available_from IS NULL OR q.available_from <= NOW())
             AND (q.available_until IS NULL OR q.available_until > NOW())";
 
@@ -175,9 +211,9 @@ final class Quiz
         $pdo = Database::pdo();
         $pdo->prepare(
             'INSERT INTO quizzes (author_id, category_id, title, summary, content, keywords, image_path,
-                                  available_from, available_until, time_limit_seconds, single_attempt)
+                                  available_from, available_until, time_limit_seconds, single_attempt, friends_only)
              VALUES (:author_id, :category_id, :title, :summary, :content, :keywords, :image_path,
-                     :available_from, :available_until, :time_limit_seconds, :single_attempt)'
+                     :available_from, :available_until, :time_limit_seconds, :single_attempt, :friends_only)'
         )->execute(['author_id' => $authorId] + self::fields($d));
         return (int) $pdo->lastInsertId();
     }
@@ -188,7 +224,8 @@ final class Quiz
             'UPDATE quizzes SET category_id = :category_id, title = :title, summary = :summary, content = :content,
                     keywords = :keywords, image_path = :image_path,
                     available_from = :available_from, available_until = :available_until,
-                    time_limit_seconds = :time_limit_seconds, single_attempt = :single_attempt
+                    time_limit_seconds = :time_limit_seconds, single_attempt = :single_attempt,
+                    friends_only = :friends_only
              WHERE id = :id'
         )->execute(['id' => $id] + self::fields($d));
     }
@@ -207,6 +244,8 @@ final class Quiz
             'time_limit_seconds' => $d['time_limit_seconds'],
             // Neobavezno: kviz se može riješiti samo jednom (zadano isključeno, npr. kod stvaranja preko API-ja).
             'single_attempt'     => empty($d['single_attempt']) ? 0 : 1,
+            // Neobavezno: kviz vide samo autor, njegovi prijatelji i administrator (zadano: svi).
+            'friends_only'       => empty($d['friends_only']) ? 0 : 1,
         ];
     }
 

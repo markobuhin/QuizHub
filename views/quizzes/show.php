@@ -23,6 +23,7 @@
         <?php if ($ratingSummary['count'] > 0): ?>&middot; <a href="#ocjene"><span aria-hidden="true">★</span> <?= e(number_format((float) $ratingSummary['avg'], 1, ',', '')) ?> (<?= (int) $ratingSummary['count'] ?>)</a><?php endif; ?>
         <?php if ($quiz['time_limit_seconds']): ?>&middot; vrijeme: <?= (int) round($quiz['time_limit_seconds'] / 60) ?> min<?php endif; ?>
         <?php if ($quiz['single_attempt']): ?>&middot; <span class="badge badge-warn">Samo jedan pokušaj</span><?php endif; ?>
+        <?php if ($quiz['friends_only']): ?>&middot; <span class="badge badge-warn" title="Kviz vide samo autor, njegovi prijatelji i administrator">Samo prijatelji</span><?php endif; ?>
     </div>
 
     <?php if (!empty($quiz['image_path'])): ?>

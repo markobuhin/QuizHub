@@ -9,6 +9,7 @@
         <p class="meta">
             <span class="badge"><?= e($quiz['category']) ?></span>
             <?php if (!empty($badge)): ?><span class="badge badge-accent"><?= e($badge) ?></span><?php endif; ?>
+            <?php if (!empty($quiz['friends_only'])): ?><span class="badge badge-warn">Samo prijatelji</span><?php endif; ?>
         </p>
         <h3><a href="<?= e(url('/kvizovi/' . $quiz['id'])) ?>"><?= e($quiz['title']) ?></a></h3>
         <p><?= e($quiz['summary']) ?></p>

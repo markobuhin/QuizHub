@@ -36,7 +36,7 @@ final class ChallengeController extends Controller
         Auth::requireLogin();
         $me = Auth::user();
         $quiz = Quiz::find($this->id($id));
-        if ($quiz === null || $quiz['status'] !== 'published') {
+        if ($quiz === null || $quiz['status'] !== 'published' || !Quiz::canView($quiz, $me)) {
             $this->notFound();
         }
         $back = '/kvizovi/' . $quiz['id'];
@@ -45,13 +45,18 @@ final class ChallengeController extends Controller
         if (!in_array($friendId, Friendship::friendIds((int) $me['id']), true)) {
             $this->back('error', 'Izazvati možete samo svoje prijatelje.', $back);
         }
+        // Kviz samo za prijatelje autora: izazvani ga mora moći otvoriti (mora biti i autorov prijatelj).
+        $friend = \App\Models\User::findById($friendId);
+        if ($friend === null || !Quiz::canView($quiz, $friend)) {
+            $this->back('warning', 'Ovaj kviz vide samo prijatelji autora, a taj prijatelj/ica to nije.', $back);
+        }
         $best = Attempt::bestForUser((int) $quiz['id'], (int) $me['id']);
         if ($best === null) {
             $this->back('error', 'Prvo riješite kviz, pa izazovite prijatelja da vas pobijedi.', $back);
         }
         // Kviz s jednim pokušajem: prijatelj koji ga je već riješio ne bi mogao odgovoriti na izazov.
         if ($quiz['single_attempt'] && Attempt::bestForUser((int) $quiz['id'], $friendId) !== null) {
-            $this->back('warning', 'Taj prijatelj je već riješio ovaj kviz, a može se riješiti samo jednom.', $back);
+            $this->back('warning', 'Taj prijatelj/ica je već riješio/la ovaj kviz, a može se riješiti samo jednom.', $back);
         }
         if (Challenge::hasPending((int) $quiz['id'], (int) $me['id'], $friendId)) {
             $this->back('warning', 'Tog prijatelja ste već izazvali na ovaj kviz.', $back);

@@ -18,7 +18,7 @@ final class RatingController extends Controller
     {
         Auth::requireLogin();
         $quiz = Quiz::find($this->id($id));
-        if ($quiz === null || $quiz['status'] !== 'published') {
+        if ($quiz === null || $quiz['status'] !== 'published' || !Quiz::canView($quiz, Auth::user())) {
             $this->notFound();
         }
         $back = '/kvizovi/' . $quiz['id'] . '#ocjene';

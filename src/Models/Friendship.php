@@ -40,7 +40,7 @@ final class Friendship
     public static function friends(int $userId): array
     {
         $stmt = Database::pdo()->prepare(
-            "SELECT f.id, f.created_at, u.id AS user_id, u.username, r.label AS role_label
+            "SELECT f.id, f.created_at, u.id AS user_id, u.username, r.name AS role, r.label AS role_label
              FROM friendships f
              JOIN users u ON u.id = IF(f.requester_id = :u1, f.addressee_id, f.requester_id)
              JOIN roles r ON r.id = u.role_id

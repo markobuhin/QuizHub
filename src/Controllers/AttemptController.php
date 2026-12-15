@@ -41,7 +41,8 @@ final class AttemptController extends Controller
     {
         Auth::requireLogin();
         $quiz = Quiz::findDetail($this->id($id));
-        if ($quiz === null || $quiz['status'] !== 'published') {
+        // Kviz "samo za prijatelje" za ostale ne postoji (404, ne otkriva se ni da postoji).
+        if ($quiz === null || $quiz['status'] !== 'published' || !Quiz::canView($quiz, Auth::user())) {
             $this->notFound();
         }
         $reason = self::unavailableReason($quiz);

@@ -106,7 +106,7 @@ final class Auth
         self::requireLogin();
         if (!self::hasRole(...$roles)) {
             http_response_code(403);
-            View::render('errors/403');
+            View::render('errors/403', ['roles' => $roles]);   // stranica kaže kome je dostupna
             exit;
         }
     }

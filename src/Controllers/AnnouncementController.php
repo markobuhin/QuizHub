@@ -12,6 +12,7 @@ use App\Core\View;
 use App\Models\Announcement;
 use App\Models\Category;
 use App\Models\Quiz;
+use App\Services\DailyAnnouncement;
 
 /** Novosti (javne obavijesti): javni popis i detalj te administracija (samo administrator). */
 final class AnnouncementController extends Controller
@@ -23,6 +24,7 @@ final class AnnouncementController extends Controller
 
     public function index(): void
     {
+        DailyAnnouncement::sync();
         $search = get('q');
         $catRaw = get('kategorija');
         $categoryId = $catRaw !== '' && ctype_digit($catRaw) ? (int) $catRaw : null;
@@ -180,7 +182,7 @@ final class AnnouncementController extends Controller
         $quizId = null;
         if ($form['quiz_id'] !== '') {
             $quiz = ctype_digit($form['quiz_id']) ? Quiz::find((int) $form['quiz_id']) : null;
-            if ($quiz === null || $quiz['status'] !== 'published') {
+            if ($quiz === null || $quiz['status'] !== 'published' || $quiz['friends_only']) {
                 $errors['quiz_id'] = 'Odaberite objavljeni kviz.';
             } else {
                 $quizId = (int) $quiz['id'];

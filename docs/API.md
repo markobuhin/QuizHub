@@ -81,7 +81,7 @@ curl "{BASE}/kvizovi?kategorija=1&per_page=2"
   "data": [
     {
       "id": 1,
-      "title": "Rimsko Carstvo za pocetnike",
+      "title": "Rimsko Carstvo za početnike",
       "summary": "Tri brza pitanja o antickom Rimu.",
       "category": { "id": 1, "name": "Povijest" },
       "author": "kreator",
@@ -90,6 +90,7 @@ curl "{BASE}/kvizovi?kategorija=1&per_page=2"
       "rating": { "average": 4.5, "count": 2 },
       "attempt_count": 5,
       "is_daily": true,
+      "friends_only": false,
       "published_at": "2026-12-10T20:19:35+01:00",
       "url": "http://localhost/QuizHub/public/kvizovi/1"
     }
@@ -97,7 +98,7 @@ curl "{BASE}/kvizovi?kategorija=1&per_page=2"
   "meta": { "page": 1, "per_page": 2, "total": 2, "pages": 1, "sort": "najnoviji" }
 }
 ```
-`is_daily` je `true` za današnji kviz dana (ručno postavljen ili automatski izabran).
+`is_daily` je `true` za današnji kviz dana (ručno postavljen ili automatski izabran). `friends_only` je `true` za kviz vidljiv samo prijateljima autora: takav kviz API vraća samo uz token autora, njegova prijatelja ili administratora, a svima ostalima je 404 kao da ne postoji.
 
 **Pogreške:** `400` ako je `page`, `per_page`, `kategorija` ili `sort` neispravan.
 
@@ -115,7 +116,7 @@ curl "{BASE}/kvizovi/1"
 {
   "data": {
     "id": 1,
-    "title": "Rimsko Carstvo za pocetnike",
+    "title": "Rimsko Carstvo za početnike",
     "summary": "Tri brza pitanja o antickom Rimu.",
     "content": "<p>Provjeri znas li osnove o <strong>Rimskom Carstvu</strong>.</p>",
     "keywords": "rim, carstvo, povijest, anticka",
@@ -125,6 +126,7 @@ curl "{BASE}/kvizovi/1"
     "image_url": null,
     "time_limit_seconds": null,
     "single_attempt": false,
+    "friends_only": false,
     "available_from": null,
     "available_until": null,
     "created_at": "2026-12-10T20:19:35+01:00",

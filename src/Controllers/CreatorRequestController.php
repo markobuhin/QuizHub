@@ -47,6 +47,6 @@ final class CreatorRequestController extends Controller
         }
         // Korisnik dobiva obavijest o odluci, a kod odobrenja i svi njegovi prijatelji.
         $decision === 'approve' ? Notifier::becameCreator($userId) : Notifier::creatorRejected($userId);
-        $this->back('success', $decision === 'approve' ? 'Zahtjev je odobren: korisnik je postao kreator.' : 'Zahtjev je odbijen.', '/admin/zahtjevi');
+        $this->back('success', $decision === 'approve' ? 'Zahtjev je odobren: korisnik sada ima ulogu kreatora.' : 'Zahtjev je odbijen.', '/admin/zahtjevi');
     }
 }

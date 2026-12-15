@@ -106,6 +106,11 @@
         return !!(form.elements.prijatelji && form.elements.prijatelji.checked);
     }
 
+    // Isto vrijedi kad korisnik vidi i kvizove "samo za prijatelje" (data-server): javni API ih ne vraća.
+    function serverRender() {
+        return friendsFirst() || box.getAttribute('data-server') === '1';
+    }
+
     function render(json) {
         var filtered = form.elements.q.value.trim() !== '' || form.elements.kategorija.value !== '';
         box.innerHTML = '';
@@ -139,7 +144,7 @@
 
     function load(page, push) {
         var params = paramsFor(page);
-        if (friendsFirst()) {
+        if (serverRender()) {
             var qs = params.toString();
             window.location.href = BASE + (qs ? '?' + qs : '');
             return;

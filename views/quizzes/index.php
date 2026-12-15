@@ -36,7 +36,7 @@
     <p class="hint">Još nemate prijatelja, pa je redoslijed isti kao inače. <a href="<?= e(url('/prijatelji')) ?>">Dodajte prijatelje.</a></p>
 <?php endif; ?>
 
-<div id="quiz-results" data-api="<?= e(url('/api/v1/kvizovi')) ?>" data-base="<?= e(url('/kvizovi')) ?>" aria-live="polite">
+<div id="quiz-results" data-api="<?= e(url('/api/v1/kvizovi')) ?>" data-base="<?= e(url('/kvizovi')) ?>"<?= !empty($privateVisible) ? ' data-server="1"' : '' ?> aria-live="polite">
 <p class="muted">Pronađeno kvizova: <span id="quiz-total"><?= (int) $pager['total'] ?></span></p>
 
 <?php if ($quizzes === []): ?>

@@ -264,6 +264,7 @@ case 'fill_in':         // usporedba bez razlike velikih/malih slova i suvišnih
 - **Prijateljstvo** (`Friendship`) je jedan redak po paru korisnika sa stanjem `pending` ili `accepted`. Ako A pošalje zahtjev B-u, a B je već poslao zahtjev A-u, kod ih odmah spoji (automatsko prihvaćanje).
 - **Izazov** (`Challenge`): izazivač mora biti riješio kviz i izazvati prijatelja. Kad izazvani preda pokušaj, `AttemptController` pozove završavanje njegovih izazova za taj kviz; pobjednik je onaj s većom točnošću, a kod jednake točnosti onaj s kraćim vremenom.
 - **Obavijesti** šalje **samo `src/Services/Notifier.php`**: jedna metoda za svaki događaj (zahtjev za prijateljstvo, novi izazov, odobren kreator, prijedlog za kviz dana...). Kontroleri ne pišu u tablicu `notifications` izravno, pa je na jednom mjestu vidljivo tko kada dobiva obavijest.
+- **Kviz samo za prijatelje** (stupac `quizzes.friends_only`, kvačica na obrascu kviza): pravilo je na jednom mjestu u modelu `Quiz`. `visibleSql()` dodaje uvjet u upite popisa (posjetitelj vidi samo javne kvizove, administrator sve, a prijavljeni korisnik i kvizove svojih prijatelja i svoje), a `canView()` istu provjeru radi za jedan kviz u kontrolerima (detalj, rješavanje, ocjena, izazov, API). Tko ne smije vidjeti kviz dobiva 404, pa se ne otkriva ni da kviz postoji. Takav kviz ne može biti kviz dana i ne stvara novost. Javni API nema sesiju, pa kad prijavljeni korisnik vidi i takve kvizove, pretragu u popisu radi poslužitelj (`data-server` u `quiz-list.js`).
 - **Zvonce** u zaglavlju (`views/partials/notification_panel.php` i `app.js`) ima kartice „Za mene” (osobne obavijesti) i „Novosti” (javne novosti koje korisnik još nije vidio, tablica `announcement_reads`).
 
 ## 12. Kviz dana
@@ -323,7 +324,7 @@ Kad JavaScript šalje obrazac preko `fetch`, dodaje zaglavlje `X-Requested-With:
 - gumb 🌙/☀️ postavlja `data-theme` na `<html>` i pamti izbor u `localStorage`,
 - mali skript u `<head>` layouta primijeni spremljeni izbor **prije** iscrtavanja, pa stranica ne bljesne svijetlo.
 
-Prikaz se prilagođava širini ekrana (`@media`), pa radi i na mobitelu.
+Aplikacija je za sada namijenjena računalu: nema posebnih pravila za uske ekrane (mobitel), a `layout.php` nema `<meta name="viewport">`, pa mobitel prikazuje računalnu verziju umanjenu. `@media` se koristi samo za tamnu temu, smanjene animacije i način visokog kontrasta.
 
 ## 17. Testovi i pomoćne skripte
 

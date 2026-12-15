@@ -30,9 +30,10 @@ final class QuizController extends Controller
         $friendsFirst = Auth::check() && get('prijatelji') === '1';
         $friendIds = $friendsFirst ? Friendship::friendIds((int) Auth::id()) : [];
 
-        $total = Quiz::countPublished($search, $categoryId);
+        $viewer = Auth::user();
+        $total = Quiz::countPublished($search, $categoryId, $viewer);
         $pager = Paginator::make($total, self::PER_PAGE);
-        $quizzes = Quiz::searchPublished($search, $categoryId, self::PER_PAGE, $pager['offset'], $sort, $friendIds);
+        $quizzes = Quiz::searchPublished($search, $categoryId, self::PER_PAGE, $pager['offset'], $sort, $friendIds, $viewer);
         foreach ($quizzes as &$quiz) {
             $quiz['by_friend'] = in_array((int) $quiz['author_id'], $friendIds, true);
         }
@@ -48,6 +49,9 @@ final class QuizController extends Controller
             'friendsFirst' => $friendsFirst,
             'hasFriends'   => $friendIds !== [],
             'pager'      => $pager,
+            // Korisnik vidi i kvizove samo za prijatelje, a javni API (bez sesije) ih ne vraća:
+            // tada pretragu i straničenje radi poslužitelj, ne JavaScript.
+            'privateVisible' => $viewer !== null && $total !== Quiz::countPublished($search, $categoryId),
             // Pretraga, filtriranje i straničenje u pregledniku idu preko vlastitog API-ja.
             'pageScripts' => [asset('js/quiz-list.js')],
         ]);
@@ -57,6 +61,11 @@ final class QuizController extends Controller
     {
         $quiz = Quiz::findDetail($this->id($id));
         if ($quiz === null) {
+            $this->notFound();
+        }
+
+        // Kviz "samo za prijatelje": ostali dobiju 404 (ne otkriva se ni da kviz postoji).
+        if (!Quiz::canView($quiz, Auth::user())) {
             $this->notFound();
         }
 
@@ -82,7 +91,8 @@ final class QuizController extends Controller
             // Kviz s jednim pokušajem koji je korisnik već riješio: umjesto gumba prikazuje se rezultat.
             'alreadyDone'   => (bool) $quiz['single_attempt'] && $myBest !== null,
             // Prijatelji koje se može izazvati (samo ako je korisnik kviz već riješio).
-            'challengeFriends' => $myBest !== null ? Friendship::friends($userId) : [],
+            'challengeFriends' => $myBest !== null ? array_values(array_filter(Friendship::friends($userId),
+                static fn (array $f): bool => Quiz::canView($quiz, ['id' => $f['user_id'], 'role' => $f['role']]))) : [],
             'quiz'        => $quiz,
             'preview'     => $preview,
             'unavailable' => AttemptController::unavailableReason($quiz),

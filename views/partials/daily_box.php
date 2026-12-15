@@ -15,7 +15,10 @@ $statusText = ['pending' => 'čeka odluku administratora', 'accepted' => 'odobre
             <strong><?= e(implode(', ', array_map(static fn ($d) => fmt_date($d, 'd.m.Y.'), $dailyDays))) ?></strong></p>
     <?php endif; ?>
 
-    <?php if (Auth::hasRole('admin')): ?>
+    <?php if (!empty($quiz['friends_only'])): ?>
+        <p class="muted">Kviz vide samo prijatelji autora, pa ne može biti kviz dana (kviz dana vide svi).
+            Za to ga najprije učinite javnim (isključite „Kviz vide samo moji prijatelji”).</p>
+    <?php elseif (Auth::hasRole('admin')): ?>
         <p class="muted">Kao administrator kviz dana određujete na stranici
             <a href="<?= e(url('/admin/kviz-dana')) ?>">Kviz dana</a>.</p>
     <?php elseif ($quiz['status'] !== 'published'): ?>

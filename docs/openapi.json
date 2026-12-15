@@ -210,7 +210,7 @@
         "type": "object",
         "properties": {
           "id": { "type": "integer", "example": 1 },
-          "title": { "type": "string", "example": "Rimsko Carstvo za pocetnike" },
+          "title": { "type": "string", "example": "Rimsko Carstvo za početnike" },
           "summary": { "type": "string", "example": "Tri brza pitanja o antickom Rimu." },
           "category": { "$ref": "#/components/schemas/CategoryRef" },
           "author": { "type": "string", "example": "kreator" },
@@ -222,6 +222,7 @@
           },
           "attempt_count": { "type": "integer", "example": 5 },
           "is_daily": { "type": "boolean", "description": "true za današnji kviz dana" },
+          "friends_only": { "type": "boolean", "description": "true = kviz vide samo autor, njegovi prijatelji i administrator (vraća se samo uz njihov token)" },
           "published_at": { "type": ["string", "null"], "format": "date-time" },
           "url": { "type": "string", "format": "uri" }
         }
@@ -253,6 +254,7 @@
           "image_url": { "type": ["string", "null"], "format": "uri" },
           "time_limit_seconds": { "type": ["integer", "null"] },
           "single_attempt": { "type": "boolean", "description": "true = svaki korisnik kviz može riješiti samo jednom (postavlja se u CMS-u)" },
+          "friends_only": { "type": "boolean", "description": "true = kviz vide samo autor, njegovi prijatelji i administrator (postavlja se u CMS-u)" },
           "available_from": { "type": ["string", "null"], "format": "date-time" },
           "available_until": { "type": ["string", "null"], "format": "date-time" },
           "created_at": { "type": "string", "format": "date-time" },

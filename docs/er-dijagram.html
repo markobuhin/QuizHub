@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuizHub – baza podataka</title>
+<!-- Izrađeno naredbom: php bin/docs-html.php (ne uređivati ručno; izvor je .md datoteka u docs/) -->
+<style>
+:root { --bg: #f6f7fb; --card: #fff; --text: #1f2430; --muted: #5b6275; --line: #dfe2ec; --accent: #4f46e5; --code: #f0f1f6; }
+@media (prefers-color-scheme: dark) { :root { --bg: #14161f; --card: #1c1f2b; --text: #e6e8ef; --muted: #a3a9bd; --line: #2e3243; --accent: #8b85ff; --code: #232737; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 2rem; margin: 0 0 .5rem; }
+h2 { margin: 2.5rem 0 .75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+h3 { margin: 1.75rem 0 .5rem; }
+a { color: var(--accent); }
+code { background: var(--code); border-radius: 4px; padding: 0 .3em; font-size: .9em; }
+pre.code { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+pre.code code { padding: 0; background: none; }
+.diagram { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 1rem 0; overflow-x: auto; }
+.diagram pre { margin: 0; text-align: center; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--card); margin: .75rem 0; }
+th, td { border: 1px solid var(--line); padding: .5rem .65rem; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+li { margin: .2rem 0; }
+.toc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .5rem 1rem; }
+.toc ol { columns: 2; margin: .5rem 0; padding-left: .25rem; list-style: none; }   /* naslovi već imaju broj */
+@media (max-width: 700px) { .toc ol { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+<h1 id="er-dijagram-baze-quiz-app">ER dijagram baze <code>quiz_app</code></h1>
+<p>Baza ima <strong>18 tablica</strong>. Stvara se jednom skriptom, <code>database/quiz_app.sql</code> (1. dio: struktura, 2. dio: testni podaci). GitHub dijagrame prikazuje automatski (Mermaid). Lokalno otvorite <strong><code>docs/er-dijagram.html</code></strong> u pregledniku (izrađuje se naredbom <code>php bin/docs-html.php</code>; za crtanje treba internet). Sličan dijagram nacrta i phpMyAdmin: baza <code>quiz_app</code> → <em>Više</em> → <em>Dizajner</em>.</p>
+<p>Sadržaj:</p>
+<nav class="toc"><ol><li><a href="#1-kako-citati-dijagram">1. Kako čitati dijagram</a></li><li><a href="#2-pregled-svih-tablica">2. Pregled svih tablica</a></li><li><a href="#3-korisnici-uloge-i-pristup">3. Korisnici, uloge i pristup</a></li><li><a href="#4-kvizovi-pitanja-i-odgovori">4. Kvizovi, pitanja i odgovori</a></li><li><a href="#5-rjesavanje-ocjene-i-izazovi">5. Rješavanje, ocjene i izazovi</a></li><li><a href="#6-prijatelji-obavijesti-i-novosti">6. Prijatelji, obavijesti i novosti</a></li><li><a href="#7-kviz-dana">7. Kviz dana</a></li><li><a href="#8-primjer-sto-se-upise-u-bazu-kad-netko-rijesi-kviz">8. Primjer: što se upiše u bazu kad netko riješi kviz</a></li><li><a href="#9-pravila-brisanja-povezanih-zapisa">9. Pravila brisanja povezanih zapisa</a></li><li><a href="#10-transakcije">10. Transakcije</a></li></ol></nav>
+<hr>
+<h2 id="1-kako-citati-dijagram">1. Kako čitati dijagram</h2>
+<ul><li>Svaki pravokutnik je <strong>tablica</strong>, a redovi u njemu su <strong>stupci</strong> (tip, naziv, oznaka).</li><li><strong>PK</strong> (primarni ključ): jedinstveni broj retka, najčešće <code>id</code>.</li><li><strong>FK</strong> (strani ključ): stupac koji pokazuje na <code>id</code> u drugoj tablici. Npr. <code>quizzes.author_id</code> → <code>users.id</code> znači „autor ovog kviza je taj korisnik”.</li><li><strong>UK</strong> (jedinstveni ključ): vrijednost se ne smije ponoviti (npr. dva korisnika ne mogu imati isti e-mail).</li><li>Crta između tablica je <strong>veza</strong>, a oznake na krajevima govore koliko redaka sudjeluje:<ul><li>dvije crtice na kraju: <strong>točno jedan</strong> (npr. kviz ima točno jednog autora),</li><li>kružić i crtica: <strong>nula ili jedan</strong> (strani ključ smije biti <code>NULL</code>),</li><li>„vilica” s kružićem: <strong>nula ili više</strong> (npr. korisnik može imati 0, 1 ili 100 kvizova).</li></ul></li><li>Najčešća veza je <strong>jedan prema više</strong>: jedan korisnik → više kvizova, jedan kviz → više pitanja, jedno pitanje → više odgovora.</li><li>Tekst na crti (npr. „autor”) opisuje vezu.</li></ul>
+<p>Veza <strong>više prema više</strong> (npr. „korisnici su prijatelji s korisnicima”, „korisnik je pročitao novosti”) rješava se <strong>međutablicom</strong>: <code>friendships</code> i <code>announcement_reads</code> imaju dva strana ključa.</p>
+<h2 id="2-pregled-svih-tablica">2. Pregled svih tablica</h2>
+<p>Samo veze, bez stupaca. Središte baze su <strong><code>users</code></strong> i <strong><code>quizzes</code></strong>: gotovo sve ostale tablice pokazuju na jednu od njih ili na obje.</p>
+<div class="diagram"><pre class="mermaid">erDiagram
+    roles ||--o{ users : &quot;uloga&quot;
+    users ||--o{ creator_requests : &quot;traži ulogu&quot;
+    users ||--o{ api_tokens : &quot;posjeduje&quot;
+    users ||--o{ quizzes : &quot;autor&quot;
+    categories ||--o{ quizzes : &quot;sadrži&quot;
+    quizzes ||--o{ questions : &quot;ima&quot;
+    questions ||--o{ answers : &quot;ima&quot;
+    users ||--o{ quiz_attempts : &quot;rješava&quot;
+    quizzes ||--o{ quiz_attempts : &quot;rješava se&quot;
+    quiz_attempts ||--o{ attempt_answers : &quot;sadrži&quot;
+    questions ||--o{ attempt_answers : &quot;odgovor na&quot;
+    users ||--o{ quiz_ratings : &quot;ocjenjuje&quot;
+    quizzes ||--o{ quiz_ratings : &quot;ocijenjen&quot;
+    users ||--o{ challenges : &quot;izaziva / izazvan&quot;
+    quizzes ||--o{ challenges : &quot;izazov za&quot;
+    quiz_attempts ||--o{ challenges : &quot;rezultat&quot;
+    users ||--o{ friendships : &quot;šalje / prima&quot;
+    users ||--o{ notifications : &quot;prima&quot;
+    users ||--o{ announcements : &quot;autor&quot;
+    quizzes |o--o{ announcements : &quot;povezan&quot;
+    categories |o--o{ announcements : &quot;razvrstava&quot;
+    users ||--o{ announcement_reads : &quot;pročitao&quot;
+    announcements ||--o{ announcement_reads : &quot;pročitana&quot;
+    users ||--o{ daily_proposals : &quot;predlaže&quot;
+    quizzes ||--o{ daily_proposals : &quot;predložen&quot;
+    quizzes ||--o{ daily_quizzes : &quot;kviz dana&quot;
+    daily_proposals |o--o| daily_quizzes : &quot;odobren za dan&quot;</pre></div>
+<div class="table"><table><thead><tr><th>Skupina</th><th>Tablice</th><th>Čemu služi</th></tr></thead><tbody><tr><td>Korisnici</td><td><code>roles</code>, <code>users</code>, <code>creator_requests</code>, <code>api_tokens</code></td><td>tko je tko, uloge, zahtjev za kreatora, API tokeni</td></tr><tr><td>Sadržaj</td><td><code>categories</code>, <code>quizzes</code>, <code>questions</code>, <code>answers</code></td><td>kvizovi sa svojim pitanjima i odgovorima</td></tr><tr><td>Rješavanje</td><td><code>quiz_attempts</code>, <code>attempt_answers</code>, <code>quiz_ratings</code>, <code>challenges</code></td><td>pokušaji, rezultati, ocjene, izazovi prijateljima</td></tr><tr><td>Društveno</td><td><code>friendships</code>, <code>notifications</code>, <code>announcements</code>, <code>announcement_reads</code></td><td>prijatelji, zvonce, novosti</td></tr><tr><td>Kviz dana</td><td><code>daily_proposals</code>, <code>daily_quizzes</code></td><td>prijedlozi kreatora i raspored po danima</td></tr></tbody></table></div>
+<h2 id="3-korisnici-uloge-i-pristup">3. Korisnici, uloge i pristup</h2>
+<p>Svaki korisnik ima <strong>točno jednu ulogu</strong> (<code>role_id</code>). Uloge su tri retka u tablici <code>roles</code>: <code>user</code>, <code>creator</code>, <code>admin</code>. Promjena uloge je samo promjena broja u <code>users.role_id</code>. Korisnici se ne brišu nego deaktiviraju (<code>is_active = 0</code>).</p>
+<div class="diagram"><pre class="mermaid">erDiagram
+    roles ||--o{ users : &quot;uloga&quot;
+    users ||--o{ creator_requests : &quot;traži ulogu kreatora&quot;
+    users ||--o{ api_tokens : &quot;posjeduje&quot;
+
+    roles {
+        tinyint id PK
+        varchar name UK &quot;user, creator, admin&quot;
+        varchar label &quot;naziv za prikaz&quot;
+    }
+    users {
+        int id PK
+        varchar username UK
+        varchar email UK
+        varchar password_hash &quot;bcrypt, nikad lozinka&quot;
+        tinyint role_id FK
+        tinyint is_active &quot;0 = deaktiviran&quot;
+        datetime email_verified_at &quot;NULL&quot;
+        char verification_token &quot;NULL&quot;
+        datetime created_at
+        datetime updated_at
+    }
+    creator_requests {
+        int id PK
+        int user_id FK
+        enum status &quot;pending, approved, rejected&quot;
+        datetime created_at
+        datetime decided_at &quot;NULL&quot;
+    }
+    api_tokens {
+        int id PK
+        int user_id FK
+        varchar name
+        char token_hash UK &quot;SHA-256 tokena&quot;
+        datetime created_at
+        datetime last_used_at &quot;NULL&quot;
+    }</pre></div>
+<ul><li><code>creator_requests</code>: korisnik pošalje zahtjev (<code>pending</code>), admin ga odobri (tada se i <code>users.role_id</code> mijenja u kreatora) ili odbije.</li><li><code>api_tokens</code>: u bazi je samo <strong>hash</strong> tokena. Pravi token korisnik vidi jednom, pri izradi.</li></ul>
+<h2 id="4-kvizovi-pitanja-i-odgovori">4. Kvizovi, pitanja i odgovori</h2>
+<p>Lanac <strong>kviz → pitanja → odgovori</strong>. Kviz pripada jednoj kategoriji i ima jednog autora.</p>
+<div class="diagram"><pre class="mermaid">erDiagram
+    users ||--o{ quizzes : &quot;autor&quot;
+    categories ||--o{ quizzes : &quot;sadrži&quot;
+    quizzes ||--o{ questions : &quot;ima&quot;
+    questions ||--o{ answers : &quot;ima&quot;
+
+    users {
+        int id PK
+        varchar username
+    }
+    categories {
+        int id PK
+        varchar name UK
+        varchar slug UK &quot;za URL&quot;
+        varchar description &quot;NULL&quot;
+    }
+    quizzes {
+        int id PK
+        int author_id FK
+        int category_id FK
+        varchar title
+        varchar summary &quot;sažetak&quot;
+        mediumtext content &quot;HTML iz editora&quot;
+        varchar keywords &quot;za pretragu&quot;
+        varchar image_path &quot;NULL&quot;
+        enum status &quot;draft, published, withdrawn&quot;
+        datetime available_from &quot;NULL&quot;
+        datetime available_until &quot;NULL&quot;
+        int time_limit_seconds &quot;NULL = bez limita&quot;
+        tinyint single_attempt &quot;1 = samo jedan pokušaj&quot;
+        tinyint friends_only &quot;1 = vide samo prijatelji autora&quot;
+        datetime created_at
+        datetime updated_at
+        datetime published_at &quot;NULL&quot;
+    }
+    questions {
+        int id PK
+        int quiz_id FK
+        enum type &quot;single_choice, multiple_choice, fill_in&quot;
+        text question_text
+        smallint position &quot;redoslijed&quot;
+        tinyint approved &quot;0 = čeka odobrenje&quot;
+    }
+    answers {
+        int id PK
+        int question_id FK
+        varchar answer_text
+        tinyint is_correct &quot;1 = točan&quot;
+    }</pre></div>
+<ul><li>Točan odgovor nije posebna tablica nego oznaka <code>answers.is_correct = 1</code>.</li><li>Kod <code>fill_in</code> pitanja svaki red s <code>is_correct = 1</code> je jedan prihvatljiv upisani odgovor.</li><li>Pitanja iz Open Trivia DB dolaze s <code>approved = 0</code> i ne prikazuju se dok ih kreator ne odobri.</li><li>Javno se vide samo kvizovi sa <code>status = &apos;published&apos;</code>.</li></ul>
+<h2 id="5-rjesavanje-ocjene-i-izazovi">5. Rješavanje, ocjene i izazovi</h2>
+<p>Kad korisnik krene rješavati, nastaje redak u <code>quiz_attempts</code>. Pri predaji se za svako pitanje upiše redak u <code>attempt_answers</code>, a u pokušaj se upišu bodovi, točnost i vrijeme.</p>
+<div class="diagram"><pre class="mermaid">erDiagram
+    users ||--o{ quiz_attempts : &quot;rješava&quot;
+    quizzes ||--o{ quiz_attempts : &quot;rješava se&quot;
+    quiz_attempts ||--o{ attempt_answers : &quot;sadrži&quot;
+    questions ||--o{ attempt_answers : &quot;odgovor na&quot;
+    users ||--o{ quiz_ratings : &quot;ocjenjuje&quot;
+    quizzes ||--o{ quiz_ratings : &quot;ocijenjen&quot;
+    quizzes ||--o{ challenges : &quot;izazov za&quot;
+    users ||--o{ challenges : &quot;challenger_id / challenged_id&quot;
+    quiz_attempts ||--o{ challenges : &quot;rezultat izazivača / izazvanog&quot;
+
+    quiz_attempts {
+        int id PK
+        int quiz_id FK
+        int user_id FK
+        smallint score &quot;točnih&quot;
+        smallint total &quot;ukupno pitanja&quot;
+        decimal accuracy &quot;postotak&quot;
+        int time_taken_seconds &quot;NULL&quot;
+        datetime started_at
+        datetime finished_at &quot;NULL = u tijeku&quot;
+    }
+    attempt_answers {
+        int id PK
+        int attempt_id FK
+        int question_id FK
+        text given_answer &quot;JSON&quot;
+        tinyint is_correct
+    }
+    quiz_ratings {
+        int id PK
+        int quiz_id FK
+        int user_id FK
+        tinyint rating &quot;1-5, CHECK&quot;
+        varchar comment &quot;NULL&quot;
+        datetime created_at
+        datetime updated_at
+    }
+    challenges {
+        int id PK
+        int quiz_id FK
+        int challenger_id FK &quot;tko izaziva&quot;
+        int challenged_id FK &quot;koga izaziva&quot;
+        int challenger_attempt_id FK
+        int challenged_attempt_id FK &quot;NULL dok ne riješi&quot;
+        enum status &quot;pending, completed, declined&quot;
+        datetime created_at
+        datetime completed_at &quot;NULL&quot;
+    }</pre></div>
+<ul><li><code>quiz_attempts.finished_at = NULL</code> znači da je pokušaj u tijeku. Ljestvica broji samo završene pokušaje.</li><li><code>attempt_answers</code> ima jedinstveni ključ (<code>attempt_id</code>, <code>question_id</code>): na jedno pitanje u pokušaju postoji samo jedan odgovor.</li><li><code>quiz_ratings</code> ima jedinstveni ključ (<code>quiz_id</code>, <code>user_id</code>): jedna ocjena po korisniku i kvizu (može se izmijeniti).</li><li><code>challenges</code> dvaput pokazuje na <code>users</code> (izazivač i izazvani) i dvaput na <code>quiz_attempts</code> (njihovi rezultati). CHECK ne dopušta da netko izazove sam sebe.</li></ul>
+<h2 id="6-prijatelji-obavijesti-i-novosti">6. Prijatelji, obavijesti i novosti</h2>
+<div class="diagram"><pre class="mermaid">erDiagram
+    users ||--o{ friendships : &quot;requester_id (šalje)&quot;
+    users ||--o{ friendships : &quot;addressee_id (prima)&quot;
+    users ||--o{ notifications : &quot;prima&quot;
+    users ||--o{ announcements : &quot;autor (admin)&quot;
+    quizzes |o--o{ announcements : &quot;povezan kviz&quot;
+    categories |o--o{ announcements : &quot;kategorija&quot;
+    users ||--o{ announcement_reads : &quot;pročitao&quot;
+    announcements ||--o{ announcement_reads : &quot;pročitana&quot;
+
+    friendships {
+        int id PK
+        int requester_id FK
+        int addressee_id FK
+        enum status &quot;pending, accepted&quot;
+        datetime created_at
+    }
+    notifications {
+        int id PK
+        int user_id FK
+        varchar type
+        varchar message
+        varchar link &quot;NULL&quot;
+        tinyint is_read
+        datetime created_at
+    }
+    announcements {
+        int id PK
+        int author_id FK
+        int quiz_id FK &quot;NULL&quot;
+        int category_id FK &quot;NULL = Općenito&quot;
+        varchar title
+        mediumtext content
+        enum status &quot;draft, published&quot;
+        datetime created_at
+        datetime updated_at
+        datetime published_at &quot;NULL&quot;
+        date daily_day UK &quot;NULL; samo novost Kviz dana&quot;
+    }
+    announcement_reads {
+        int user_id PK, FK
+        int announcement_id PK, FK
+        datetime read_at
+    }</pre></div>
+<ul><li><strong>Prijateljstvo je jedan redak</strong> za dvoje ljudi. Dok je <code>pending</code>, to je zahtjev; kad se prihvati, postaje <code>accepted</code>. Zato upit za „moje prijatelje” traži korisnika u oba stupca (<code>requester_id</code> ILI <code>addressee_id</code>).</li><li><code>notifications</code>: osobne obavijesti u zvoncu (zahtjev za prijateljstvo, izazov, prijatelj objavio kviz...).</li><li><code>announcements</code>: javne novosti koje piše admin. <code>announcement_reads</code> pamti tko je koju novost već vidio, pa se ona više ne pojavljuje u zvoncu. Primarni ključ je par (<code>user_id</code>, <code>announcement_id</code>).</li><li><code>announcements.daily_day</code>: popunjen samo kod automatske novosti „Kviz dana” koju održava <code>DailyAnnouncement::sync()</code>. Stupac je UNIQUE, a stara se novost briše kad se promijeni dan ili današnji kviz, pa postoji najviše jedna. Njezine oznake „pročitano” brišu se kaskadno.</li></ul>
+<h2 id="7-kviz-dana">7. Kviz dana</h2>
+<div class="diagram"><pre class="mermaid">erDiagram
+    users ||--o{ daily_proposals : &quot;predlaže (kreator)&quot;
+    quizzes ||--o{ daily_proposals : &quot;predložen&quot;
+    quizzes ||--o{ daily_quizzes : &quot;kviz dana&quot;
+    users |o--o{ daily_quizzes : &quot;chosen_by (admin)&quot;
+    daily_proposals |o--o| daily_quizzes : &quot;odobren za dan&quot;
+
+    daily_proposals {
+        int id PK
+        int quiz_id FK
+        int user_id FK &quot;kreator&quot;
+        varchar note &quot;NULL&quot;
+        enum status &quot;pending, accepted, rejected&quot;
+        datetime created_at
+        datetime decided_at &quot;NULL&quot;
+        int decided_by FK &quot;NULL, admin&quot;
+    }
+    daily_quizzes {
+        date day PK &quot;jedan kviz po danu&quot;
+        int quiz_id FK
+        int chosen_by FK &quot;NULL&quot;
+        int proposal_id FK &quot;NULL&quot;
+        datetime created_at
+    }</pre></div>
+<ul><li>Primarni ključ <code>daily_quizzes</code> je <strong>datum</strong> (<code>day</code>), pa jedan dan ne može imati dva kviza.</li><li>Kreator kviz samo predlaže (<code>daily_proposals</code>). Kad ga admin odobri za neki datum, nastaje redak u <code>daily_quizzes</code>.</li><li>Za dan bez retka aplikacija sama bira objavljeni kviz.</li></ul>
+<h2 id="8-primjer-sto-se-upise-u-bazu-kad-netko-rijesi-kviz">8. Primjer: što se upiše u bazu kad netko riješi kviz</h2>
+<p>Korisnik <strong>ana</strong> (users.id = 3) rješava kviz <strong>„Planeti”</strong> (quizzes.id = 2) koji ima 3 pitanja:</p>
+<ol><li>Klik na „Započni”: novi redak u <code>quiz_attempts</code> (<code>quiz_id = 2</code>, <code>user_id = 3</code>, <code>started_at = sada</code>, <code>finished_at = NULL</code>).</li><li>Klik na „Predaj”: u <strong>jednoj transakciji</strong><ul><li>3 retka u <code>attempt_answers</code> (po jedan za svako pitanje, s <code>is_correct</code> 0 ili 1),</li><li>u retku pokušaja se postave <code>score = 2</code>, <code>total = 3</code>, <code>accuracy = 66.67</code>, <code>time_taken_seconds</code> i <code>finished_at</code>.</li></ul></li><li>Ako je ana bila izazvana, u <code>challenges</code> se upiše <code>challenged_attempt_id</code> i status postaje <code>completed</code>, a izazivač dobije redak u <code>notifications</code>.</li><li>Nakon toga smije ocijeniti kviz: redak u <code>quiz_ratings</code> (<code>quiz_id = 2</code>, <code>user_id = 3</code>, <code>rating</code> 1–5).</li></ol>
+<p>Ljestvica kviza je samo upit nad <code>quiz_attempts</code> za <code>quiz_id = 2</code>, poredan po točnosti pa po vremenu.</p>
+<h2 id="9-pravila-brisanja-povezanih-zapisa">9. Pravila brisanja povezanih zapisa</h2>
+<p>Što se dogodi s povezanim recima kad se obriše redak na koji pokazuju:</p>
+<ul><li><strong>CASCADE</strong>: brišu se i oni,</li><li><strong>SET NULL</strong>: ostaju, ali strani ključ postaje <code>NULL</code>,</li><li><strong>RESTRICT</strong>: brisanje se odbija dok povezani reci postoje.</li></ul>
+<div class="table"><table><thead><tr><th>Veza</th><th>Pravilo</th><th>Obrazloženje</th></tr></thead><tbody><tr><td><code>categories</code> → <code>quizzes</code></td><td><strong>RESTRICT</strong></td><td>Kategorija se ne može obrisati dok sadrži kvizove (aplikacija to javlja porukom).</td></tr><tr><td><code>users</code> → <code>quizzes</code>, <code>announcements</code></td><td><strong>RESTRICT</strong></td><td>Korisnici se ne brišu nego deaktiviraju (<code>is_active = 0</code>), pa autorstvo ostaje sačuvano.</td></tr><tr><td><code>quizzes</code> → <code>questions</code> → <code>answers</code></td><td><strong>CASCADE</strong></td><td>Brisanjem kviza brišu se i njegova pitanja i odgovori.</td></tr><tr><td><code>quizzes</code> → <code>quiz_attempts</code> → <code>attempt_answers</code></td><td><strong>CASCADE</strong></td><td>Rezultati obrisanog kviza nemaju smisla.</td></tr><tr><td><code>quizzes</code> → <code>announcements.quiz_id</code></td><td><strong>SET NULL</strong></td><td>Obavijest ostaje, samo gubi poveznicu na kviz.</td></tr><tr><td><code>quizzes</code>, <code>users</code> → <code>quiz_ratings</code></td><td><strong>CASCADE</strong></td><td>Ocjena nema smisla bez kviza ili korisnika. Jedinstveni ključ (<code>quiz_id</code>, <code>user_id</code>): jedna ocjena po korisniku.</td></tr><tr><td><code>quizzes</code>, <code>users</code>, <code>quiz_attempts</code> → <code>challenges</code></td><td><strong>CASCADE</strong> (rezultat izazvanog: <strong>SET NULL</strong>)</td><td>Izazov ovisi o kvizu, sudionicima i rezultatu izazivača.</td></tr><tr><td><code>quizzes</code> → <code>daily_quizzes</code>, <code>daily_proposals</code></td><td><strong>CASCADE</strong></td><td>Obrisani kviz nestaje iz rasporeda i prijedloga; povučeni ostaje zapisan, ali se taj dan bira automatski.</td></tr><tr><td><code>users</code> → <code>daily_proposals.decided_by</code>, <code>daily_quizzes.chosen_by</code></td><td><strong>SET NULL</strong></td><td>Zapis o odluci ostaje i bez admina koji ju je donio.</td></tr><tr><td><code>categories</code> → <code>announcements.category_id</code></td><td><strong>SET NULL</strong></td><td>Obavijest obrisane kategorije postaje „Općenito”; kategorija s kvizovima ionako se ne može obrisati.</td></tr><tr><td><code>users</code> → <code>api_tokens</code>, <code>creator_requests</code>, <code>notifications</code>, <code>friendships</code>, <code>quiz_attempts</code></td><td><strong>CASCADE</strong></td><td>Podaci vezani isključivo uz korisnika.</td></tr><tr><td><code>users</code>, <code>announcements</code> → <code>announcement_reads</code></td><td><strong>CASCADE</strong></td><td>Zapis „korisnik je vidio novost” (skriva je iz prozorčića sa zvoncem) nema smisla bez korisnika ili obavijesti. Složeni primarni ključ (<code>user_id</code>, <code>announcement_id</code>).</td></tr></tbody></table></div>
+<h2 id="10-transakcije">10. Transakcije</h2>
+<p>Transakcija znači „sve ili ništa”: ako jedan korak ne uspije, poništavaju se i svi prethodni.</p>
+<ul><li>spremanje pitanja zajedno s odgovorima (<code>Question::create</code>, <code>update</code>)</li><li>novi kviz zajedno s pitanjima upisanima na obrascu (<code>QuizManageController::store</code>)</li><li>uvoz više pitanja iz vanjskog servisa (<code>Question::createMany</code>)</li><li>predaja kviza: svi odgovori i rezultat, uz <code>SELECT ... FOR UPDATE</code> protiv dvostruke predaje (<code>Attempt::finish</code>)</li><li>odluka o zahtjevu za ulogu kreatora: promjena uloge i statusa zahtjeva (<code>CreatorRequest</code>)</li></ul>
+</main>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'strict' });
+</script>
+</body>
+</html>

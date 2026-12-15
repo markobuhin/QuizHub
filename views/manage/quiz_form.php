@@ -88,6 +88,10 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-er
             Kviz se može riješiti samo jednom</label>
         <p class="hint">Neobavezno. Svaki korisnik tada ima samo jedan pokušaj, a nakon njega vidi samo svoj rezultat.</p>
 
+        <label class="check"><input type="checkbox" name="friends_only" value="1" <?= !empty($form['friends_only']) ? 'checked' : '' ?>>
+            Kviz vide samo moji prijatelji</label>
+        <p class="hint">Neobavezno. Kviz tada vide i rješavaju samo vaši prijatelji (i administrator); ne pojavljuje se u javnom popisu, API-ju ni kao kviz dana.</p>
+
     </fieldset>
 
     <?php if (!$isEdit): ?>

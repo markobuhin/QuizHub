@@ -12,12 +12,12 @@ final class Notifier
 {
     public static function friendRequest(array $from, int $toId): void
     {
-        Notification::send([$toId], 'friend_request', "{$from['username']} vam je poslao zahtjev za prijateljstvo.", '/prijatelji');
+        Notification::send([$toId], 'friend_request', "{$from['username']} vam je poslao/la zahtjev za prijateljstvo.", '/prijatelji');
     }
 
     public static function friendAccepted(array $by, int $toId): void
     {
-        Notification::send([$toId], 'friend_accepted', "{$by['username']} je prihvatio vaš zahtjev za prijateljstvo.", '/prijatelji');
+        Notification::send([$toId], 'friend_accepted', "{$by['username']} je prihvatio/la vaš zahtjev za prijateljstvo.", '/prijatelji');
     }
 
     /** Korisnik je dobio ulogu kreatora: javlja se njemu i svim njegovim prijateljima. */
@@ -30,7 +30,7 @@ final class Notifier
         Notification::send([$userId], 'creator_approved',
             'Postali ste kreator! Sada možete izrađivati vlastite kvizove.', '/upravljanje/kvizovi');
         Notification::send(Friendship::friendIds($userId), 'friend_creator',
-            "Vaš prijatelj {$user['username']} postao je kreator.", null);
+            "Vaš prijatelj/ica {$user['username']} postao/la je kreator.", null);
     }
 
     public static function creatorRejected(int $userId): void
@@ -50,7 +50,7 @@ final class Notifier
     public static function challengeDeclined(array $c): void
     {
         Notification::send([(int) $c['challenger_id']], 'challenge_declined',
-            "{$c['challenged']} je odbio vaš izazov na kviz „{$c['quiz_title']}”.", '/izazovi');
+            "{$c['challenged']} je odbio/la vaš izazov na kviz „{$c['quiz_title']}”.", '/izazovi');
     }
 
     /** Izazvani je riješio kviz: izazivač saznaje ishod. $c je izazov s oba rezultata (Challenge::find). */
@@ -58,11 +58,11 @@ final class Notifier
     {
         $outcome = match (\App\Models\Challenge::winner($c)) {
             'challenger' => 'Pobijedili ste!',
-            'challenged' => "Pobijedio je {$c['challenged']}.",
+            'challenged' => "Pobijedio/la je {$c['challenged']}.",
             default      => 'Neriješeno!',
         };
         Notification::send([(int) $c['challenger_id']], 'challenge_done',
-            "{$c['challenged']} je odgovorio na izazov „{$c['quiz_title']}”: {$c['c2_score']}/{$c['c2_total']}"
+            "{$c['challenged']} je odgovorio/la na izazov „{$c['quiz_title']}”: {$c['c2_score']}/{$c['c2_total']}"
             . " (vi: {$c['c1_score']}/{$c['c1_total']}). $outcome", '/izazovi');
     }
 
@@ -94,6 +94,6 @@ final class Notifier
             return;
         }
         Notification::send(Friendship::friendIds((int) $author['id']), 'friend_quiz',
-            "Vaš prijatelj {$author['username']} objavio je novi kviz: {$quiz['title']}", '/kvizovi/' . $quiz['id']);
+            "Vaš prijatelj/ica {$author['username']} objavio/la je novi kviz: {$quiz['title']}", '/kvizovi/' . $quiz['id']);
     }
 }

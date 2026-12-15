@@ -8,15 +8,17 @@ Ručni scenariji provedeni su preko preglednika i cURL-a.
 ```bash
 php tests/run.php
 ```
-40 provjera poslovne logike koje ne trebaju bazu:
+50 provjera poslovne logike koje ne trebaju bazu:
 - bodovanje sve tri vrste pitanja, uključujući pokušaj podmetanja ID-a odgovora iz drugog pitanja
 - JSON Schema s valjanim i nevaljanim primjerom
 - XML izlaz API-ja
 - provjera unosa pitanja (sve tri vrste, prazni blokovi na obrascu „Novi kviz”)
+- tekst automatskih novosti „Kviz dana” i „Novi kviz” (datum, escapeanje HTML-a, skraćivanje naslova)
+- vidljivost kviza „samo za prijatelje” (javni kviz, neprijavljeni, autor, administrator)
 - sanitizacija HTML-a
 - svaka API ruta dokumentirana u OpenAPI specifikaciji
 
-Rezultat: **Prošlo: 40, palo: 0**.
+Rezultat: **Prošlo: 50, palo: 0**.
 
 ## Scenariji iz uputa (pogl. 13)
 
@@ -45,7 +47,7 @@ Rezultat: **Prošlo: 40, palo: 0**.
 | 20 | API: neispravan parametar straničenja (`?page=abc`) | 400 | ✅ |
 | 21 | Nedostupnost vanjskog API-ja (`TRIVIA_MOCK=timeout`, `error`, `invalid`) | razumljiva poruka, aplikacija radi dalje | ✅ 502 s porukom; kategorije iz spremljenih podataka uz napomenu |
 | 22 | Prijenos nedopuštene datoteke (PHP kod preimenovan u `.jpg`) | odbijeno prema stvarnom tipu | ✅ 422 „Dopuštene su samo JPG, PNG i WebP slike.” |
-| 23 | Prikaz na mobilnom uređaju | sučelje se prilagođava širini | ✅ Edge, emulacija mobitela 390 px: početna, detalj kviza, novosti i uređivanje kviza (ljepljiva traka za odobravanje); preporuka je provjeriti i na stvarnom mobitelu |
+| 23 | Prikaz na mobilnom uređaju | nije u opsegu: aplikacija je namijenjena računalu (nema prilagodbe uskim ekranima) | — |
 
 ## Dodatni scenariji (rješavanje kvizova)
 
@@ -73,7 +75,7 @@ Rezultat: **Prošlo: 40, palo: 0**.
 | # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
 |---|---|---|---|
 | 40 | *korisnik* prihvaća zahtjev od *korisnik2* | prijatelji; *korisnik2* dobiva obavijest „korisnik je prihvatio…” | ✅ |
-| 41 | Administrator odobrava zahtjev za kreatora (*korisnik2*) | *korisnik2*: „Postali ste kreator!”; njegov prijatelj *korisnik*: „Vaš prijatelj korisnik2 postao je kreator.” | ✅ |
+| 41 | Administrator odobrava zahtjev za kreatora (*korisnik2*) | *korisnik2*: „Postali ste kreator!”; njegov prijatelj *korisnik*: „Vaš prijatelj/ica korisnik2 postao/la je kreator.” | ✅ |
 | 42 | *kreator* prvi put objavljuje kviz | njegov prijatelj *korisnik* dobiva obavijest s poveznicom na kviz | ✅ |
 | 43 | Isti kviz se povuče pa ponovno objavi | nova obavijest se ne šalje | ✅ |
 | 44 | Broj nepročitanih u izborniku; otvaranje „Mojih obavijesti” | broj (npr. 3) nestaje nakon otvaranja, nove su istaknute | ✅ |
@@ -127,7 +129,7 @@ Ispitano u pregledniku (Edge, upravljan skriptom preko DevTools protokola) na kv
 | 75 | „Ukloni odobrenje” | pitanje opet „Čeka odobrenje” i ponovno dobiva kvačicu | ✅ |
 | 76 | Označene 2 kvačice → „Odobri odabrana (2)” | obje odobrene, poruka „Odobreno pitanja: 2.”, kvačice nestaju, gumb onemogućen dok ništa nije označeno | ✅ |
 | 77 | „Odobri sva” | 12/12, traka s alatima se skriva | ✅ |
-| 78 | Traka „Odobri odabrana” dok se scrolla (računalo i mobitel 390 px) | lijepi se ispod zaglavlja | ✅ |
+| 78 | Traka „Odobri odabrana” dok se scrolla | lijepi se ispod zaglavlja | ✅ |
 | 79 | Grupno odobravanje s ID-jem pitanja iz tuđeg kviza i neispravnim ID-jem | tuđe pitanje se ne mijenja; poruka broji samo stvarno odobrena pitanja | ✅ |
 | 80 | „Odobri odabrana” bez ijedne kvačice | 422 (fetch) / poruka o grešci (bez JS-a) | ✅ |
 | 81 | Bez JavaScripta: „Odobri” / „Odobri odabrana” | preusmjerenje na `…/uredi#pitanje-N` / `…/uredi#pitanja`, korisnik ostaje na istom mjestu | ✅ |
@@ -162,5 +164,25 @@ Ispitano curlom i u pregledniku (Edge) kao `korisnik` (prijatelj s `kreator`), `
 | 96 | Detalj takvog kviza prije rješavanja | oznaka „Samo jedan pokušaj” i napomena „Imate samo jedan pokušaj.” | ✅ |
 | 97 | Rješavanje pa ponovni klik „Riješi kviz” (POST) | preusmjerenje na postojeći rezultat s porukom; u bazi samo 1 pokušaj; na detalju umjesto gumba „Pogledaj svoj rezultat” | ✅ |
 | 98 | Nedovršen pokušaj kojem je isteklo vrijeme, pa ponovni start | pokušaj se zaključa s 0 bodova i otvara se njegov rezultat; novi pokušaj se ne stvara | ✅ |
-| 99 | Izazov prijatelju koji kviz nije riješio / koji ga je već riješio | poslan / „Taj prijatelj je već riješio ovaj kviz...” | ✅ |
+| 99 | Izazov prijatelju koji kviz nije riješio / koji ga je već riješio | poslan / „Taj prijatelj/ica je već riješio/la ovaj kviz...” | ✅ |
 | 100 | API: `GET /kvizovi/{id}` i `PATCH` naslova | `"single_attempt": true`; nakon PATCH-a vrijednost ostaje `true` | ✅ |
+| 101 | Prvo otvaranje stranice u danu (početna, Novosti ili bilo koja stranica s zvoncem) | nastaje novost „Kviz dana 15.12.2026.: …” s poveznicom na današnji kviz dana; u zvoncu je nepročitana | ✅ |
+| 102 | Administrator za današnji dan postavi drugi kviz | stara novost „Kviz dana” se briše, nastaje nova za novi kviz; u bazi je uvijek najviše jedna (`daily_day` je UNIQUE) | ✅ |
+| 103 | Novi dan (novost od jučer još postoji) | jučerašnja novost se briše i nastaje današnja | ✅ |
+| 104 | *admin* prvi put objavi kviz | nastaje objavljena novost „Novi kviz: …” s kategorijom kviza i gumbom „Otvori kviz”; prijatelji autora dobivaju i osobnu obavijest | ✅ |
+| 105 | *kreator* prvi put objavi kviz | novost **ne** nastaje (Novosti se ne pune svakim kvizom); prijatelji dobivaju osobnu obavijest | ✅ |
+| 106 | *admin* povuče pa ponovno objavi isti kviz | nova novost se ne stvara (samo prva objava) | ✅ |
+| 107 | *kreator* na obrascu kviza uključi „Kviz vide samo moji prijatelji” i spremi | spremljeno (`friends_only = 1`), kvačica ostaje uključena; na detalju oznaka „Samo prijatelji” | ✅ |
+| 108 | Neprijavljeni posjetitelj: popis, pretraga, `/kvizovi/{id}` | kviz se ne prikazuje ni ne pronalazi; detalj vraća **404** (ne otkriva se da postoji) | ✅ |
+| 109 | API bez tokena: popis, detalj, rang lista | kviz nije u popisu; detalj i rang lista vraćaju 404 | ✅ |
+| 110 | Prijatelj autora (*korisnik*): popis, pretraga, detalj, rješavanje, početna | vidi ga s oznakom u popisu i pretrazi (popis tada iscrtava poslužitelj, jer javni API nema sesiju), otvara i rješava ga | ✅ |
+| 111 | Korisnik koji nije prijatelj autora (*korisnik2*): popis, detalj, POST rješavanja i ocjene | ne vidi ga; detalj, rješavanje i ocjena vraćaju 404 | ✅ |
+| 112 | API s tokenom prijatelja / tokenom korisnika koji nije prijatelj | 200 i `"friends_only": true`, kviz u popisu / 404 | ✅ |
+| 113 | Prijatelj autora izazove svog prijatelja koji nije autorov prijatelj (*ivan*) | *ivan* se ne nudi u izborniku; izravni POST se odbija porukom | ✅ |
+| 114 | Administrator: detalj i popis | vidi kviz | ✅ |
+| 115 | Kviz dana: kreator ga predloži / admin ga postavi (izbornik i izravni POST) | odbijeno porukom; izbornik ga ne nudi; ništa se ne sprema | ✅ |
+| 116 | Današnji kviz dana postane „samo za prijatelje” | početna automatski bira drugi javni kviz, a novost „Kviz dana” se zamijeni | ✅ |
+| 117 | *admin* objavi novi kviz „samo za prijatelje” | novost „Novi kviz” ne nastaje (Novosti vide svi) | ✅ |
+| 118 | Prijateljstvo prestane / ponovno nastane | bivši prijatelj dobiva 404; ponovno prijatelj opet vidi kviz | ✅ |
+| 119 | Autor isključi opciju | kviz je opet vidljiv svima | ✅ |
+| 120 | Obrazac „Uredi kviz” za kviz samo za prijatelje | okvir „Kviz dana” objašnjava da takav kviz ne može biti kviz dana i ne nudi gumb „Predloži” (javni kviz ga i dalje nudi) | ✅ |

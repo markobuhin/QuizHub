@@ -31,9 +31,11 @@ final class QuizApiController extends ApiController
                 ['sort' => 'Dopuštene vrijednosti: ' . implode(', ', array_keys(Quiz::SORTS)) . '.']);
         }
 
-        $total = Quiz::countPublished($search, $categoryId);
+        // Kvizovi "samo za prijatelje" vide se samo s tokenom autora, njegova prijatelja ili administratora.
+        $viewer = $this->optionalUser();
+        $total = Quiz::countPublished($search, $categoryId, $viewer);
         $pages = max(1, (int) ceil($total / $perPage));
-        $items = Quiz::searchPublished($search, $categoryId, $perPage, ($page - 1) * $perPage, $sort);
+        $items = Quiz::searchPublished($search, $categoryId, $perPage, ($page - 1) * $perPage, $sort, [], $viewer);
 
         ApiResponse::ok(array_map([$this, 'card'], $items), 200, [
             'page' => $page, 'per_page' => $perPage, 'total' => $total, 'pages' => $pages, 'sort' => $sort,
@@ -114,12 +116,14 @@ final class QuizApiController extends ApiController
             'available_until'    => $quiz['available_until'],
             'time_limit_seconds' => array_key_exists('time_limit_seconds', $in) ? $in['time_limit_seconds'] : $quiz['time_limit_seconds'],
             'single_attempt'     => (int) $quiz['single_attempt'],   // mijenja se samo u CMS-u, PATCH ga zadržava
+            'friends_only'       => (int) $quiz['friends_only'],     // isto
         ];
         Quiz::update((int) $quiz['id'], $data);
         if (isset($in['status']) && $in['status'] !== $quiz['status']) {
             Quiz::setStatus((int) $quiz['id'], $in['status']);
             if ($in['status'] === 'published' && $quiz['published_at'] === null) {
                 \App\Services\Notifier::quizPublished(['title' => $data['title']] + $quiz);
+                \App\Services\QuizAnnouncement::onFirstPublish((int) $quiz['id'], $this->requireUser());   // samo admin
             }
         }
         ApiResponse::ok($this->detail(Quiz::findDetail((int) $quiz['id'])));
@@ -148,6 +152,9 @@ final class QuizApiController extends ApiController
             if ($user === null || !$this->canManage($user, $quiz)) {
                 ApiResponse::error(404, 'Kviz ne postoji.');
             }
+        }
+        if (!Quiz::canView($quiz, $this->optionalUser())) {   // kviz samo za prijatelje autora
+            ApiResponse::error(404, 'Kviz ne postoji.');
         }
         return $quiz;
     }
@@ -215,6 +222,7 @@ final class QuizApiController extends ApiController
                                  'count' => (int) $q['rating_count']],
             'attempt_count'  => (int) $q['attempt_count'],
             'is_daily'       => (int) $q['id'] === $this->dailyId(),
+            'friends_only'   => (bool) $q['friends_only'],
             'published_at'   => iso_date($q['published_at']),
             'url'            => absolute_url('/kvizovi/' . $q['id']),
         ];
@@ -245,6 +253,7 @@ final class QuizApiController extends ApiController
             'image_url'          => $q['image_path'] ? absolute_url('/' . $q['image_path']) : null,
             'time_limit_seconds' => $q['time_limit_seconds'] !== null ? (int) $q['time_limit_seconds'] : null,
             'single_attempt'     => (bool) $q['single_attempt'],
+            'friends_only'       => (bool) $q['friends_only'],
             'available_from'     => iso_date($q['available_from']),
             'available_until'    => iso_date($q['available_until']),
             'created_at'         => iso_date($q['created_at']),

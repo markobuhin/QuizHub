@@ -29,6 +29,9 @@ final class DailyQuizController extends Controller
         if ($quiz['status'] !== 'published') {
             $this->back('error', 'Za kviz dana možete predložiti samo objavljeni kviz.', $back);
         }
+        if ($quiz['friends_only']) {
+            $this->back('error', 'Kviz vidljiv samo prijateljima ne može biti kviz dana (kviz dana vide svi).', $back);
+        }
         if (DailyQuiz::hasPending((int) $quiz['id'])) {
             $this->back('warning', 'Prijedlog za ovaj kviz već čeka odluku administratora.', $back);
         }
@@ -89,6 +92,9 @@ final class DailyQuizController extends Controller
             if ($proposal['quiz_status'] !== 'published') {
                 $this->back('error', 'Predloženi kviz više nije objavljen pa ga ne možete odobriti.', self::ADMIN);
             }
+            if ($proposal['quiz_friends_only']) {
+                $this->back('error', 'Predloženi kviz sada vide samo prijatelji autora pa ne može biti kviz dana.', self::ADMIN);
+            }
             $replaced = DailyQuiz::acceptProposal((int) $proposal['id'], $day, $adminId);
             if ($replaced === null) {
                 $this->back('warning', 'Prijedlog je već obrađen.', self::ADMIN);
@@ -99,7 +105,7 @@ final class DailyQuizController extends Controller
         }
 
         $quiz = ctype_digit(post('quiz_id')) ? Quiz::find((int) post('quiz_id')) : null;
-        if ($quiz === null || $quiz['status'] !== 'published') {
+        if ($quiz === null || $quiz['status'] !== 'published' || $quiz['friends_only']) {
             $this->back('error', 'Odaberite objavljeni kviz.', self::ADMIN);
         }
         $replaced = DailyQuiz::assign($day, (int) $quiz['id'], $adminId);

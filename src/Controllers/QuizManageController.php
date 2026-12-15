@@ -152,6 +152,7 @@ final class QuizManageController extends Controller
         Quiz::setStatus((int) $quiz['id'], 'published');
         if ($quiz['published_at'] === null) {   // samo prva objava, ne ponovna nakon povlačenja
             \App\Services\Notifier::quizPublished($quiz);
+            \App\Services\QuizAnnouncement::onFirstPublish((int) $quiz['id'], (array) Auth::user());   // samo admin
         }
         $this->back('success', 'Kviz je objavljen.', $edit);
     }
@@ -199,7 +200,8 @@ final class QuizManageController extends Controller
     private function emptyForm(): array
     {
         return ['title' => '', 'category_id' => '', 'summary' => '', 'keywords' => '', 'content' => '',
-                'time_limit_minutes' => '', 'available_from' => '', 'available_until' => '', 'single_attempt' => false];
+                'time_limit_minutes' => '', 'available_from' => '', 'available_until' => '', 'single_attempt' => false,
+                'friends_only' => false];
     }
 
     private function formFromQuiz(array $q): array
@@ -215,6 +217,7 @@ final class QuizManageController extends Controller
             'available_from'     => $dt($q['available_from']),
             'available_until'    => $dt($q['available_until']),
             'single_attempt'     => (bool) $q['single_attempt'],
+            'friends_only'       => (bool) $q['friends_only'],
         ];
     }
 
@@ -273,6 +276,7 @@ final class QuizManageController extends Controller
             'available_from'     => post('available_from'),
             'available_until'    => post('available_until'),
             'single_attempt'     => post('single_attempt') === '1',
+            'friends_only'       => post('friends_only') === '1',
         ];
 
         $v = new Validator($form);
@@ -323,6 +327,7 @@ final class QuizManageController extends Controller
             'available_until'    => $until,
             'time_limit_seconds' => $limit,
             'single_attempt'     => $form['single_attempt'],
+            'friends_only'       => $form['friends_only'],
         ];
         return [$form, $data, $errors];
     }

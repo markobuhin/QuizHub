@@ -5,6 +5,7 @@ declare(strict_types=1);
  * Izrađuje HTML verzije dokumentacije za čitanje u pregledniku (dvoklik na datoteku):
  *   docs/DIJAGRAMI.md        -> docs/dijagrami.html
  *   docs/OBJASNJENJE-KODA.md -> docs/objasnjenje-koda.html
+ *   docs/ER-dijagram.md      -> docs/er-dijagram.html
  * Pokretanje:  php bin/docs-html.php
  *
  * Podržan je samo Markdown koji ti dokumenti koriste: naslovi, odlomci, liste (i jedna razina ugniježđene liste),
@@ -18,6 +19,7 @@ if (PHP_SAPI !== 'cli') {
 const DOCS = [
     'DIJAGRAMI.md'        => ['dijagrami.html', 'QuizHub – dijagrami'],
     'OBJASNJENJE-KODA.md' => ['objasnjenje-koda.html', 'QuizHub – objašnjenje koda'],
+    'ER-dijagram.md'      => ['er-dijagram.html', 'QuizHub – baza podataka'],
 ];
 
 $root = dirname(__DIR__);

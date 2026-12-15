@@ -9,6 +9,8 @@ declare(strict_types=1);
  *   - pretvaranje u XML (App\Core\ApiResponse::toXml)
  *   - provjera unosa pitanja (App\Services\QuestionInput)
  *   - sanitizacija HTML-a (App\Core\HtmlSanitizer)
+ *   - tekst automatske novosti "Kviz dana" (App\Services\DailyAnnouncement::text)
+ *   - vidljivost kviza "samo za prijatelje" (App\Models\Quiz::canView, dio bez baze)
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -26,7 +28,9 @@ use App\Core\ApiResponse;
 use App\Core\HtmlSanitizer;
 use App\Core\JsonSchema;
 use App\Models\Attempt;
+use App\Services\DailyAnnouncement;
 use App\Services\QuestionInput;
+use App\Services\QuizAnnouncement;
 
 $passed = 0;
 $failed = 0;
@@ -109,6 +113,27 @@ check('nadopunjavanje: duplikati i prazni retci se uklanjaju', $err === [] && co
 check('odbija nepoznatu vrstu i prazan tekst', isset($err['type'], $err['question_text']));
 check('prazan blok pitanja se prepoznaje', QuestionInput::isBlank(['question_text' => ' ', 'answers' => ['', ' '], 'accepted' => '']));
 check('blok s ijednim odgovorom nije prazan', !QuestionInput::isBlank(['question_text' => '', 'answers' => ['', 'A']]));
+
+// ---------- tekst novosti "Kviz dana" ----------
+echo "Novost Kviz dana\n";
+$dt = DailyAnnouncement::text(['title' => 'Rim & <Kartaga>', 'summary' => 'Kratko.', 'category' => 'Povijest'], '2026-12-15');
+check('naslov sadrži datum i naziv kviza', $dt['title'] === 'Kviz dana 15.12.2026.: Rim & <Kartaga>');
+check('sadržaj escapea HTML iz naziva kviza', str_contains($dt['content'], 'Rim &amp; &lt;Kartaga&gt;') && !str_contains($dt['content'], '<Kartaga>'));
+check('sadržaj navodi kategoriju i sažetak', str_contains($dt['content'], '(Povijest)') && str_contains($dt['content'], 'Kratko.'));
+check('predugi naslov se skraćuje na 150 znakova', mb_strlen(DailyAnnouncement::text(['title' => str_repeat('a', 200)], '2026-12-15')['title']) === 150);
+
+echo "Novost Novi kviz (objava administratora)\n";
+$nt = QuizAnnouncement::text(['title' => 'Otoci <b>', 'summary' => 'Jadran.', 'category' => 'Geografija']);
+check('naslov "Novi kviz: ..." bez escapeanja (escapea ga prikaz)', $nt['title'] === 'Novi kviz: Otoci <b>');
+check('sadržaj escapea naziv i navodi kategoriju i sažetak', str_contains($nt['content'], 'Otoci &lt;b&gt;') && str_contains($nt['content'], '(Geografija)') && str_contains($nt['content'], 'Jadran.'));
+
+// ---------- vidljivost kviza "samo za prijatelje" (dio bez baze) ----------
+echo "Kviz samo za prijatelje\n";
+$priv = ['friends_only' => 1, 'author_id' => 7];
+check('javni kviz vide svi, i neprijavljeni', \App\Models\Quiz::canView(['friends_only' => 0, 'author_id' => 7], null));
+check('kviz samo za prijatelje: neprijavljeni ga ne vidi', !\App\Models\Quiz::canView($priv, null));
+check('kviz samo za prijatelje: autor ga vidi', \App\Models\Quiz::canView($priv, ['id' => 7, 'role' => 'creator']));
+check('kviz samo za prijatelje: administrator ga vidi', \App\Models\Quiz::canView($priv, ['id' => 1, 'role' => 'admin']));
 
 // ---------- sanitizacija ----------
 echo "Sanitizacija HTML-a\n";

@@ -7,6 +7,7 @@
 use App\Models\Announcement;
 use App\Models\Notification;
 
+\App\Services\DailyAnnouncement::sync();   // novost "Kviz dana" za danas (stara se briše)
 $userId    = (int) $currentUser['id'];
 $unread    = Notification::unreadCount($userId);
 $personal  = Notification::forUser($userId, 20, 0);

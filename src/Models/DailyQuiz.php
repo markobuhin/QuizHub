@@ -88,7 +88,7 @@ final class DailyQuiz
     public static function findProposal(int $id): ?array
     {
         $stmt = Database::pdo()->prepare(
-            'SELECT p.*, q.title AS quiz_title, q.status AS quiz_status, u.username
+            'SELECT p.*, q.title AS quiz_title, q.status AS quiz_status, q.friends_only AS quiz_friends_only, u.username
              FROM daily_proposals p JOIN quizzes q ON q.id = p.quiz_id JOIN users u ON u.id = p.user_id
              WHERE p.id = :id'
         );

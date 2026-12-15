@@ -80,6 +80,7 @@ Ovlasti se provjeravaju na poslužitelju za svaku radnju i za svaki zapis. Kreat
 - popis kvizova poredan po najnovijima, najbolje ocijenjenima ili najpopularnijima (i u API-ju: `?sort=`)
 - filtar **„Prijatelji prvo”** (za prijavljene): kvizovi prijatelja na vrhu popisa s oznakom „Od prijatelja”, a zatim ostali, po odabranom redoslijedu
 - neobavezna postavka kviza **„Kviz se može riješiti samo jednom”**: korisnik tada ima jedan pokušaj, a poslije vidi samo svoj rezultat; prijatelj koji je takav kviz već riješio ne može se izazvati
+- neobavezna postavka kviza **„Kviz vide samo moji prijatelji”** (npr. kviz za razred): kviz tada vide i rješavaju samo autor, njegovi prijatelji i administrator; za sve ostale (i u API-ju) kviz ne postoji (404), a ne može biti ni kviz dana
 - izazov prijatelju: nakon rješavanja pošalješ svoj rezultat, prijatelj riješi kviz i oboje vidite usporedbu i pobjednika
 - kviz dana: određuje ga **administrator** (Administracija → Kviz dana, raspored za sljedećih 14 dana i kasnije datume). Kreator kviz može samo **predložiti** (uz napomenu), a administrator prijedlog odobri za datum ili odbije; kreator dobiva obavijest. Za dane bez odabranog kviza svaki dan u ponoć automatski se bira drugi objavljeni kviz
 - tamni način rada (gumb u zaglavlju; bez izbora vrijedi postavka operativnog sustava)
