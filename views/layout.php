@@ -18,7 +18,7 @@ $pageScripts = $pageScripts ?? [];
             try {
                 var t = localStorage.getItem('theme');
                 if (t === 'dark' || t === 'light') { document.documentElement.setAttribute('data-theme', t); }
-            } catch (e) { /* localStorage nedostupan: vrijedi postavka sustava */ }
+            } catch (e) {}
         })();
     </script>
     <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">

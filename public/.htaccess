@@ -1,7 +1,6 @@
 Options -Indexes
 RewriteEngine On
 
-# Apache s mod_php ne prosljeđuje uvijek zaglavlje Authorization; potrebno za API tokene.
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 

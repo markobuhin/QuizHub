@@ -151,7 +151,6 @@ function convert(string $markdown, string $title): string
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$title</title>
-<!-- Izrađeno naredbom: php bin/docs-html.php (ne uređivati ručno; izvor je .md datoteka u docs/) -->
 <style>
 :root { --bg: #f6f7fb; --card: #fff; --text: #1f2430; --muted: #5b6275; --line: #dfe2ec; --accent: #4f46e5; --code: #f0f1f6; }
 @media (prefers-color-scheme: dark) { :root { --bg: #14161f; --card: #1c1f2b; --text: #e6e8ef; --muted: #a3a9bd; --line: #2e3243; --accent: #8b85ff; --code: #232737; } }
@@ -173,7 +172,7 @@ th, td { border: 1px solid var(--line); padding: .5rem .65rem; text-align: left;
 th { background: var(--bg); }
 li { margin: .2rem 0; }
 .toc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .5rem 1rem; }
-.toc ol { columns: 2; margin: .5rem 0; padding-left: .25rem; list-style: none; }   /* naslovi već imaju broj */
+.toc ol { columns: 2; margin: .5rem 0; padding-left: .25rem; list-style: none; }
 @media (max-width: 700px) { .toc ol { columns: 1; } }
 </style>
 </head>

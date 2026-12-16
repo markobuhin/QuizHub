@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>API dokumentacija | <?= e(config('app.name')) ?></title>
-    <!-- Swagger UI se učitava s CDN-a (kao i Quill). Stranica ne koristi style.css aplikacije jer bi njegovi stilovi obrazaca promijenili izgled Swagger UI-ja. -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
     <style>
         body { margin: 0; background: #fafafa; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -48,7 +47,7 @@
             url: <?= json_encode($specUrl, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>,
             dom_id: '#swagger-ui',
             deepLinking: true,
-            persistAuthorization: true,   // token ostaje upisan i nakon osvježavanja stranice
+            persistAuthorization: true,
             displayRequestDuration: true,
             defaultModelsExpandDepth: 0,
             docExpansion: 'list',

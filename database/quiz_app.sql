@@ -1,34 +1,5 @@
--- =====================================================================
--- QuizHub: kompletna baza podataka (MySQL 8 / MariaDB 10.4+, XAMPP)
---
--- Jedan uvoz napravi sve: bazu quiz_app, 18 tablica s vezama i testne podatke.
---   phpMyAdmin -> Import -> odaberi ovu datoteku -> Import
---   ili iz naredbenog retka: vidi POKRETANJE.md
---
--- Skriptu je sigurno pokrenuti vise puta: brise i ponovno stvara tablice
--- (POZOR: time se brisu i svi podaci u bazi quiz_app).
---
--- Sadrzaj:
---   1. STRUKTURA      tablice, kljucevi, strani kljucevi (ER dijagram: docs/ER-dijagram.md)
---   2. TESTNI PODACI  korisnici, kategorije, kvizovi, pitanja, rezultati, prijatelji...
---
--- Testni racuni (lozinka za sve: Test1234!), nema stvarnih osobnih podataka:
---   admin@kviz.test      administrator
---   kreator@kviz.test    kreator (urednik)
---   korisnik@kviz.test   registrirani korisnik (ima prijatelje i zahtjeve)
---   korisnik2@kviz.test  registrirani korisnik (zahtjev za kreatora na cekanju)
---   neaktivan@kviz.test  deaktiviran racun (prijava mora biti odbijena)
---   ana, luka            kreatori;  ivan, petra, maja, tomislav, ema, filip  korisnici
---                        (svi @kviz.test, za isprobavanje prijateljstava)
--- =====================================================================
-
-
--- #####################################################################
--- 1. STRUKTURA
--- #####################################################################
 CREATE DATABASE IF NOT EXISTS quiz_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE quiz_app;
--- Uvoz iz naredbenog retka inače može krivo pročitati hrvatska slova (č, ć, ž, š, đ).
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
@@ -36,18 +7,12 @@ DROP TABLE IF EXISTS announcement_reads, daily_quizzes, daily_proposals, challen
     announcements, friendships, api_tokens, creator_requests, quizzes, categories, users, roles;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- ---------------------------------------------------------------------
--- Uloge: user (registrirani korisnik), creator (urednik), admin
--- ---------------------------------------------------------------------
 CREATE TABLE roles (
     id    TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name  VARCHAR(20) NOT NULL UNIQUE,
     label VARCHAR(50) NOT NULL
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Korisnici. Racuni se ne brisu nego deaktiviraju (is_active = 0).
--- ---------------------------------------------------------------------
 CREATE TABLE users (
     id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     username           VARCHAR(50)  NOT NULL UNIQUE,
@@ -62,7 +27,6 @@ CREATE TABLE users (
     CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id)
 ) ENGINE=InnoDB;
 
--- Korisnik trazi ulogu kreatora, admin odobrava ili odbija
 CREATE TABLE creator_requests (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id    INT UNSIGNED NOT NULL,
@@ -72,7 +36,6 @@ CREATE TABLE creator_requests (
     CONSTRAINT fk_creq_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Tokeni za vlastiti REST API (u bazi je samo SHA-256 hash tokena)
 CREATE TABLE api_tokens (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id      INT UNSIGNED NOT NULL,
@@ -83,9 +46,6 @@ CREATE TABLE api_tokens (
     CONSTRAINT fk_token_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Prijatelji (jedan red po zahtjevu; CHECK sprjecava prijateljstvo sa samim sobom)
--- ---------------------------------------------------------------------
 CREATE TABLE friendships (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     requester_id INT UNSIGNED NOT NULL,
@@ -98,9 +58,6 @@ CREATE TABLE friendships (
     CONSTRAINT chk_not_self CHECK (requester_id <> addressee_id)
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Kategorije (brisanje je zabranjeno dok kategorija sadrzi kvizove: RESTRICT)
--- ---------------------------------------------------------------------
 CREATE TABLE categories (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name        VARCHAR(80) NOT NULL UNIQUE,
@@ -108,11 +65,6 @@ CREATE TABLE categories (
     description VARCHAR(255) NULL
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Kvizovi (ekvivalent "vijesti" iz uputa)
---   summary    = sazetak, content = sadrzaj iz rich text editora (sanitizirani HTML)
---   available_from/until = vremenski prozor u kojem se kviz moze rjesavati
--- ---------------------------------------------------------------------
 CREATE TABLE quizzes (
     id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     author_id          INT UNSIGNED NOT NULL,
@@ -126,8 +78,8 @@ CREATE TABLE quizzes (
     available_from     DATETIME NULL,
     available_until    DATETIME NULL,
     time_limit_seconds INT UNSIGNED NULL,
-    single_attempt     TINYINT(1) NOT NULL DEFAULT 0,   -- 1 = svaki korisnik kviz rješava samo jednom
-    friends_only       TINYINT(1) NOT NULL DEFAULT 0,   -- 1 = kviz vide samo autor, njegovi prijatelji i administrator
+    single_attempt     TINYINT(1) NOT NULL DEFAULT 0,
+    friends_only       TINYINT(1) NOT NULL DEFAULT 0,
     created_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     published_at       DATETIME NULL,
@@ -137,13 +89,6 @@ CREATE TABLE quizzes (
     FULLTEXT KEY ft_quiz_search (title, summary, keywords)
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Pitanja. approved = 0 dok ih kreator ne odobri (vazno za pitanja iz AI-ja).
---   single_choice   jedan tocan odgovor
---   multiple_choice vise tocnih odgovora
---   fill_in         nadopunjavanje: svaki red u answers s is_correct = 1
---                   je jedan prihvatljiv odgovor (usporedba bez razlike velikih/malih slova)
--- ---------------------------------------------------------------------
 CREATE TABLE questions (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     quiz_id       INT UNSIGNED NOT NULL,
@@ -163,10 +108,6 @@ CREATE TABLE answers (
     CONSTRAINT fk_a_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Pokusaji rjesavanja. started_at sluzi za mjerenje vremena (timer),
--- finished_at je NULL dok pokusaj nije zavrsen.
--- ---------------------------------------------------------------------
 CREATE TABLE quiz_attempts (
     id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     quiz_id            INT UNSIGNED NOT NULL,
@@ -194,10 +135,6 @@ CREATE TABLE attempt_answers (
     UNIQUE KEY uq_attempt_question (attempt_id, question_id)
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Ocjene i komentari kvizova: jedan zapis po korisniku i kvizu (može se izmijeniti).
--- Ocjenjivati smije samo korisnik koji je kviz riješio (provjerava aplikacija).
--- ---------------------------------------------------------------------
 CREATE TABLE quiz_ratings (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     quiz_id    INT UNSIGNED NOT NULL,
@@ -212,11 +149,6 @@ CREATE TABLE quiz_ratings (
     CONSTRAINT chk_rating CHECK (rating BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Kviz dana: raspored koji određuje administrator (jedan kviz po danu).
--- Kreatori kviz mogu samo predložiti (daily_proposals), a admin prijedlog odobri za datum ili odbije.
--- Za dane bez zapisa aplikacija automatski bira objavljeni kviz.
--- ---------------------------------------------------------------------
 CREATE TABLE daily_proposals (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     quiz_id     INT UNSIGNED NOT NULL,
@@ -243,9 +175,6 @@ CREATE TABLE daily_quizzes (
     CONSTRAINT fk_dq_proposal FOREIGN KEY (proposal_id) REFERENCES daily_proposals(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Obavijesti: admin objave (modul obavijesti s CMS-om) ...
--- ---------------------------------------------------------------------
 CREATE TABLE announcements (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     author_id    INT UNSIGNED NOT NULL,
@@ -257,7 +186,7 @@ CREATE TABLE announcements (
     created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     published_at DATETIME NULL,
-    daily_day    DATE NULL,             -- samo automatska novost "Kviz dana" (najviše jedna, vidi DailyAnnouncement)
+    daily_day    DATE NULL,
     UNIQUE KEY uq_ann_daily (daily_day),
     CONSTRAINT fk_ann_author FOREIGN KEY (author_id) REFERENCES users(id),
     CONSTRAINT fk_ann_quiz   FOREIGN KEY (quiz_id)   REFERENCES quizzes(id) ON DELETE SET NULL,
@@ -265,10 +194,6 @@ CREATE TABLE announcements (
     INDEX idx_ann_status (status, published_at)
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Koje je javne obavijesti (novosti) korisnik vidio: takve se više ne
--- prikazuju u prozorčiću sa zvoncem (na stranici /obavijesti ostaju zauvijek).
--- ---------------------------------------------------------------------
 CREATE TABLE announcement_reads (
     user_id         INT UNSIGNED NOT NULL,
     announcement_id INT UNSIGNED NOT NULL,
@@ -278,7 +203,6 @@ CREATE TABLE announcement_reads (
     CONSTRAINT fk_ar_ann  FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ... i osobne obavijesti korisniku (zahtjev za prijateljstvo, prijatelj objavio kviz)
 CREATE TABLE notifications (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id    INT UNSIGNED NOT NULL,
@@ -290,11 +214,6 @@ CREATE TABLE notifications (
     CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     KEY idx_notif_user (user_id, is_read, created_at)
 ) ENGINE=InnoDB;
-
--- #####################################################################
--- 2. TESTNI PODACI
--- #####################################################################
-
 
 INSERT INTO roles (id, name, label) VALUES
  (1, 'user',    'Registrirani korisnik'),
@@ -311,8 +230,8 @@ INSERT INTO users (id, username, email, password_hash, role_id, is_active, email
 INSERT INTO creator_requests (user_id, status) VALUES (4, 'pending');
 
 INSERT INTO friendships (requester_id, addressee_id, status) VALUES
- (3, 2, 'accepted'),   -- korisnik i kreator su prijatelji
- (4, 3, 'pending');    -- korisnik2 je poslao zahtjev korisniku
+ (3, 2, 'accepted'),
+ (4, 3, 'pending');
 
 INSERT INTO categories (id, name, slug, description) VALUES
  (1, 'Povijest',        'povijest',       'Kvizovi iz svjetske i hrvatske povijesti'),
@@ -381,9 +300,6 @@ INSERT INTO announcements (author_id, quiz_id, category_id, title, content, stat
 INSERT INTO notifications (user_id, type, message, link) VALUES
  (3, 'friend_request', 'korisnik2 vam je poslao/la zahtjev za prijateljstvo.', '/prijatelji');
 
--- ---------------------------------------------------------------------
--- Dodatni objavljeni kvizovi (da se vidi straničenje: 6 kvizova po stranici)
--- ---------------------------------------------------------------------
 INSERT INTO quizzes (id, author_id, category_id, title, summary, content, keywords, status, published_at) VALUES
  (6,  2, 1, 'Drugi svjetski rat', 'Osnovna pitanja o Drugom svjetskom ratu.', '<p>Provjeri znanje o <strong>1939.-1945.</strong></p>', 'rat, povijest, 1945', 'published', NOW() - INTERVAL 1 DAY),
  (7,  2, 2, 'Rijeke Hrvatske', 'Koliko poznaješ hrvatske rijeke?', '<p>Sava, Drava, Dunav i druge.</p>', 'rijeke, hrvatska, voda', 'published', NOW() - INTERVAL 2 DAY),
@@ -405,9 +321,6 @@ INSERT INTO answers (question_id, answer_text, is_correct) VALUES
  (15, 'Brahms', 1), (15, 'Mozart', 0), (15, 'Chopin', 0),
  (16, 'Koža', 1), (16, 'Jetra', 0), (16, 'Pluća', 0);
 
--- ---------------------------------------------------------------------
--- Dodatne objavljene obavijesti (da se vidi straničenje: 5 obavijesti po stranici)
--- ---------------------------------------------------------------------
 INSERT INTO announcements (author_id, quiz_id, category_id, title, content, status, published_at) VALUES
  (1, 2,    2,    'Novi kviz s vremenskim ograničenjem', '<p>Kviz <strong>Glavni gradovi Europe</strong> rješava se za 2 minute. Tko će biti najbrži?</p>', 'published', NOW() - INTERVAL 1 DAY),
  (1, NULL, NULL, 'Postani kreator', '<p>Želiš izrađivati vlastite kvizove? Na stranici profila pošalji zahtjev za ulogu kreatora, a administrator će ga pregledati.</p>', 'published', NOW() - INTERVAL 2 DAY),
@@ -418,9 +331,6 @@ INSERT INTO announcements (author_id, quiz_id, category_id, title, content, stat
  (1, 7,    2,    'Kviz o rijekama Hrvatske', '<p>Sava, Drava, Kupa... Novi kviz iz geografije te čeka.</p>', 'published', NOW() - INTERVAL 7 DAY),
  (1, 9,    4,    'Glazbeni tjedan', '<p>Ovaj tjedan u fokusu su <em>klasični skladatelji</em>. Riješi kviz i usporedi se s ostalima.</p>', 'published', NOW() - INTERVAL 8 DAY);
 
--- ---------------------------------------------------------------------
--- Demo podaci za statistiku i ocjene
--- ---------------------------------------------------------------------
 INSERT INTO quiz_attempts (quiz_id, user_id, score, total, accuracy, time_taken_seconds, started_at, finished_at) VALUES
  (3,  3, 3, 3, 100.00, 35, NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 2 DAY),
  (3,  4, 2, 3,  66.67, 48, NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 2 DAY),
@@ -446,16 +356,10 @@ INSERT INTO quiz_ratings (quiz_id, user_id, rating, comment) VALUES
  (7, 3, 5, NULL),
  (10, 4, 2, 'Prelagano.');
 
--- Kviz dana: admin je za danas postavio kviz 1, a kreator je predložio kviz 2 (čeka odluku)
 INSERT INTO daily_quizzes (day, quiz_id, chosen_by) VALUES (CURDATE(), 1, 1);
 INSERT INTO daily_proposals (quiz_id, user_id, note) VALUES
  (2, 2, 'Kviz s vremenskim ograničenjem, bio bi dobar izazov za vikend.');
 
--- ---------------------------------------------------------------------
--- Dodatni korisnici i prijateljstva (za isprobavanje prihvaćanja, odbijanja,
--- povlačenja i uklanjanja). Svi imaju lozinku Test1234!
--- Skripta je sigurna za ponovno pokretanje (INSERT IGNORE / NOT EXISTS).
--- ---------------------------------------------------------------------
 INSERT IGNORE INTO users (username, email, password_hash, role_id, is_active, email_verified_at) VALUES
  ('ana',      'ana@kviz.test',      '$2y$10$AATAypbw6RNsBVE8i2a2PerdVh3Th7LjF4.oskfWZ.DbuQSqeXvDe', 2, 1, NOW()),
  ('ivan',     'ivan@kviz.test',     '$2y$10$AATAypbw6RNsBVE8i2a2PerdVh3Th7LjF4.oskfWZ.DbuQSqeXvDe', 1, 1, NOW()),
@@ -466,19 +370,18 @@ INSERT IGNORE INTO users (username, email, password_hash, role_id, is_active, em
  ('ema',      'ema@kviz.test',      '$2y$10$AATAypbw6RNsBVE8i2a2PerdVh3Th7LjF4.oskfWZ.DbuQSqeXvDe', 1, 1, NOW()),
  ('filip',    'filip@kviz.test',    '$2y$10$AATAypbw6RNsBVE8i2a2PerdVh3Th7LjF4.oskfWZ.DbuQSqeXvDe', 1, 1, NOW());
 
--- (pošiljatelj, primatelj, status, prije koliko sati)
 INSERT IGNORE INTO friendships (requester_id, addressee_id, status, created_at)
 SELECT r.id, a.id, p.status, NOW() - INTERVAL p.h HOUR
 FROM (
-              SELECT 'ana' AS req, 'korisnik' AS adr, 'accepted' AS status, 120 AS h   -- korisnik: 4 prijatelja (+ kreator)
+              SELECT 'ana' AS req, 'korisnik' AS adr, 'accepted' AS status, 120 AS h
     UNION ALL SELECT 'korisnik', 'ivan',      'accepted', 96
     UNION ALL SELECT 'petra',    'korisnik',  'accepted', 50
-    UNION ALL SELECT 'luka',     'korisnik',  'pending',  3            -- korisnik: primljeni zahtjevi
+    UNION ALL SELECT 'luka',     'korisnik',  'pending',  3
     UNION ALL SELECT 'maja',     'korisnik',  'pending',  20
     UNION ALL SELECT 'tomislav', 'korisnik',  'pending',  30
-    UNION ALL SELECT 'korisnik', 'ema',       'pending',  10           -- korisnik: poslani zahtjevi
+    UNION ALL SELECT 'korisnik', 'ema',       'pending',  10
     UNION ALL SELECT 'korisnik', 'filip',     'pending',  44
-    UNION ALL SELECT 'ana',      'ivan',      'accepted', 200          -- veze među ostalima
+    UNION ALL SELECT 'ana',      'ivan',      'accepted', 200
     UNION ALL SELECT 'petra',    'maja',      'accepted', 150
     UNION ALL SELECT 'filip',    'ana',       'accepted', 80
     UNION ALL SELECT 'tomislav', 'ivan',      'accepted', 60
@@ -490,8 +393,6 @@ FROM (
 JOIN users r ON r.username = p.req
 JOIN users a ON a.username = p.adr;
 
--- Obavijesti koje bi aplikacija poslala za gornje zahtjeve: primatelj zahtjeva na čekanju
--- dobiva "poslao vam je zahtjev", a pošiljatelj prihvaćenog "prihvatio je vaš zahtjev".
 INSERT INTO notifications (user_id, type, message, link, is_read, created_at)
 SELECT f.addressee_id, 'friend_request', CONCAT(r.username, ' vam je poslao/la zahtjev za prijateljstvo.'), '/prijatelji', 0, f.created_at
 FROM friendships f JOIN users r ON r.id = f.requester_id
