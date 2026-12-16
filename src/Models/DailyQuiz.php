@@ -7,15 +7,8 @@ use App\Core\Database;
 use PDO;
 use Throwable;
 
-/**
- * Kviz dana: raspored (daily_quizzes, jedan kviz po danu) koji određuje administrator
- * i prijedlozi kreatora (daily_proposals) koje administrator odobri za datum ili odbije.
- */
 final class DailyQuiz
 {
-    // ---------- raspored ----------
-
-    /** Ručno postavljeni kvizovi za raspon dana, ključ je datum (Y-m-d). */
     public static function scheduleBetween(string $from, string $to): array
     {
         $stmt = Database::pdo()->prepare(
@@ -31,7 +24,6 @@ final class DailyQuiz
         return $out;
     }
 
-    /** Postavlja (ili zamjenjuje) kviz za dan. Vraća true ako je taj dan već imao kviz. */
     public static function assign(string $day, int $quizId, int $adminId, ?int $proposalId = null): bool
     {
         $pdo = Database::pdo();
@@ -53,15 +45,12 @@ final class DailyQuiz
         return $stmt->rowCount() === 1;
     }
 
-    /** Nadolazeći dani (od danas) za koje je kviz postavljen. @return string[] */
     public static function upcomingForQuiz(int $quizId): array
     {
         $stmt = Database::pdo()->prepare('SELECT day FROM daily_quizzes WHERE quiz_id = :q AND day >= CURDATE() ORDER BY day');
         $stmt->execute(['q' => $quizId]);
         return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }
-
-    // ---------- prijedlozi kreatora ----------
 
     public static function propose(int $quizId, int $userId, ?string $note): int
     {
@@ -96,7 +85,6 @@ final class DailyQuiz
         return $stmt->fetch() ?: null;
     }
 
-    /** Prijedlozi koji čekaju odluku, najstariji prvi. */
     public static function pendingProposals(): array
     {
         return Database::pdo()->query(
@@ -113,7 +101,6 @@ final class DailyQuiz
         return (int) Database::pdo()->query("SELECT COUNT(*) FROM daily_proposals WHERE status = 'pending'")->fetchColumn();
     }
 
-    /** Zadnje odluke (za pregled na stranici administratora). */
     public static function recentDecisions(int $limit = 5): array
     {
         $stmt = Database::pdo()->prepare(
@@ -127,10 +114,6 @@ final class DailyQuiz
         return $stmt->fetchAll();
     }
 
-    /**
-     * Odobravanje prijedloga: zatvara prijedlog i postavlja kviz za dan u jednoj transakciji.
-     * Vraća null ako je prijedlog već obrađen, inače true/false je li dan već imao kviz.
-     */
     public static function acceptProposal(int $proposalId, string $day, int $adminId): ?bool
     {
         $pdo = Database::pdo();

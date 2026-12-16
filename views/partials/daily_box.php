@@ -1,9 +1,4 @@
 <?php
-/**
- * Kviz dana na stranici uređivanja kviza.
- * Kreator može samo predložiti kviz, a datum određuje administrator (stranica Kviz dana).
- * @var array $quiz @var string[] $dailyDays @var array|null $dailyProposal
- */
 use App\Core\Auth;
 
 $statusText = ['pending' => 'čeka odluku administratora', 'accepted' => 'odobren', 'rejected' => 'nije odabran'];

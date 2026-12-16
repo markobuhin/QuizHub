@@ -6,10 +6,8 @@ namespace App\Models;
 use App\Core\Database;
 use PDO;
 
-/** Osobne obavijesti korisniku (vidi ih samo on, na stranici /moje-obavijesti). */
 final class Notification
 {
-    /** @param int[] $userIds */
     public static function send(array $userIds, string $type, string $message, ?string $link): void
     {
         if ($userIds === []) {
@@ -56,7 +54,6 @@ final class Notification
             ->execute(['u' => $userId]);
     }
 
-    /** Briše jednu obavijest, ali samo ako pripada tom korisniku (tuđa se ne može obrisati). */
     public static function deleteOne(int $userId, int $id): bool
     {
         $stmt = Database::pdo()->prepare('DELETE FROM notifications WHERE id = :id AND user_id = :u');

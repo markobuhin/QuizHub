@@ -1,5 +1,3 @@
-// Popis kvizova preko vlastitog API-ja (GET /api/v1/kvizovi).
-// Bez JavaScripta stranica radi i dalje jer poslužitelj iscrtava isti popis.
 (function () {
     var box = document.getElementById('quiz-results');
     var form = document.querySelector('form.filter-bar');
@@ -10,7 +8,6 @@
     var pageUrl = box.getAttribute('data-base');
     var perPage = 6;
 
-    // Pomoćna funkcija za stvaranje elementa. textContent (a ne innerHTML) štiti od XSS-a.
     function element(tag, className, text) {
         var node = document.createElement(tag);
         if (className) {
@@ -27,7 +24,6 @@
         return date.getDate() + '.' + (date.getMonth() + 1) + '.' + date.getFullYear() + '.';
     }
 
-    // Parametri pretrage iz obrasca, npr. q=rim&kategorija=2&page=2
     function searchParams(page) {
         var params = new URLSearchParams();
         var text = form.elements.q.value.trim();
@@ -53,8 +49,6 @@
         return form.elements.prijatelji !== undefined && form.elements.prijatelji.checked;
     }
 
-    // Javni API ne zna tko je prijavljen. Kad popis ovisi o korisniku ("Prijatelji prvo"
-    // ili kvizovi samo za prijatelje), stranicu iscrtava poslužitelj.
     function needsServer() {
         return friendsFirstChecked() || box.getAttribute('data-server') === '1';
     }
@@ -167,7 +161,6 @@
         box.appendChild(alert);
     }
 
-    // Učitaj zadanu stranicu popisa.
     function loadPage(page) {
         var params = searchParams(page);
         var query = params.toString();
@@ -186,7 +179,7 @@
             })
             .then(function (json) {
                 showResults(json);
-                history.replaceState(null, '', address);   // adresa u pregledniku prati filtre (može se kopirati)
+                history.replaceState(null, '', address);
             })
             .catch(showError);
     }
@@ -199,11 +192,10 @@
     form.elements.sort.addEventListener('change', function () { loadPage(1); });
     if (form.elements.prijatelji) {
         form.elements.prijatelji.addEventListener('change', function () {
-            window.location.href = pageUrl + '?' + searchParams(1).toString();   // uvijek preko poslužitelja
+            window.location.href = pageUrl + '?' + searchParams(1).toString();
         });
     }
 
-    // Klik na broj stranice učitava tu stranicu preko API-ja.
     box.addEventListener('click', function (event) {
         var link = event.target.closest('.pagination a');
         if (!link) {

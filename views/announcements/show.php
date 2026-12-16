@@ -8,7 +8,7 @@
         <?php endif; ?>
     </p>
     <h1><?= e($item['title']) ?></h1>
-    <div class="rich-text"><?= $item['content'] /* sanitizirano pri spremanju (HtmlSanitizer) */ ?></div>
+    <div class="rich-text"><?= $item['content'] ?></div>
     <?php if ($item['quiz_id'] && $item['quiz_status'] === 'published'): ?>
         <p><a class="btn" href="<?= e(url('/kvizovi/' . $item['quiz_id'])) ?>">Otvori kviz: <?= e($item['quiz_title']) ?></a></p>
     <?php endif; ?>

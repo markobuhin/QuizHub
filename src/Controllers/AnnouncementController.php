@@ -14,13 +14,10 @@ use App\Models\Category;
 use App\Models\Quiz;
 use App\Services\DailyAnnouncement;
 
-/** Novosti (javne obavijesti): javni popis i detalj te administracija (samo administrator). */
 final class AnnouncementController extends Controller
 {
     private const PER_PAGE = 5;
     private const ADMIN = '/admin/obavijesti';
-
-    // ---------- javni dio ----------
 
     public function index(): void
     {
@@ -43,18 +40,15 @@ final class AnnouncementController extends Controller
     public function show(string $id): void
     {
         $item = Announcement::find($this->id($id));
-        // Nacrt vidi samo administrator (pregled prije objave); ostalima je 404.
         if ($item === null || ($item['status'] !== 'published' && !Auth::hasRole('admin'))) {
             $this->notFound();
         }
-        // Pročitana novost više se ne prikazuje u prozorčiću sa zvoncem (na /obavijesti ostaje).
         if (Auth::check() && $item['status'] === 'published') {
             Announcement::markSeen((int) Auth::id(), (int) $item['id']);
         }
         View::render('announcements/show', ['title' => $item['title'], 'item' => $item]);
     }
 
-    /** ✕ uz novost u prozorčiću: sakrij je iz prozorčića bez otvaranja. */
     public function hide(string $id): void
     {
         Auth::requireLogin();
@@ -69,8 +63,6 @@ final class AnnouncementController extends Controller
         }
         $this->redirectBack('/obavijesti');
     }
-
-    // ---------- administracija ----------
 
     public function adminIndex(): void
     {
@@ -161,7 +153,6 @@ final class AnnouncementController extends Controller
         return $item;
     }
 
-    /** @return array{0:array,1:array,2:array} */
     private function validate(): array
     {
         $form = [

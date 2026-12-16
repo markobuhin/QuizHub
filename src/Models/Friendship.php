@@ -5,13 +5,8 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/**
- * Prijateljstva. Jedan red po paru korisnika: requester je poslao zahtjev, addressee ga prihvaća.
- * Status 'pending' = zahtjev čeka, 'accepted' = prijatelji (veza vrijedi u oba smjera).
- */
 final class Friendship
 {
-    /** Red koji povezuje dva korisnika (u bilo kojem smjeru) ili null. */
     public static function between(int $a, int $b): ?array
     {
         $stmt = Database::pdo()->prepare(
@@ -23,7 +18,6 @@ final class Friendship
         return $stmt->fetch() ?: null;
     }
 
-    /** ID-jevi aktivnih prijatelja (za slanje obavijesti). @return int[] */
     public static function friendIds(int $userId): array
     {
         $stmt = Database::pdo()->prepare(
@@ -36,7 +30,6 @@ final class Friendship
         return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
     }
 
-    /** Prihvaćeni prijatelji s ulogom, za stranicu /prijatelji. */
     public static function friends(int $userId): array
     {
         $stmt = Database::pdo()->prepare(
@@ -51,7 +44,6 @@ final class Friendship
         return $stmt->fetchAll();
     }
 
-    /** Zahtjevi koje je korisnik primio i još nisu prihvaćeni. */
     public static function incoming(int $userId): array
     {
         $stmt = Database::pdo()->prepare(
@@ -62,7 +54,6 @@ final class Friendship
         return $stmt->fetchAll();
     }
 
-    /** Zahtjevi koje je korisnik poslao i čekaju odgovor. */
     public static function outgoing(int $userId): array
     {
         $stmt = Database::pdo()->prepare(
@@ -79,7 +70,6 @@ final class Friendship
             ->execute(['f' => $from, 't' => $to]);
     }
 
-    /** Prihvaća samo primatelj zahtjeva. Vraća ID pošiljatelja ili null ako zahtjev ne postoji / nije njegov. */
     public static function accept(int $id, int $userId): ?int
     {
         $pdo = Database::pdo();
@@ -94,7 +84,6 @@ final class Friendship
         return $upd->rowCount() === 1 ? (int) $requester : null;
     }
 
-    /** Odbijanje, povlačenje zahtjeva ili uklanjanje prijatelja; smije samo jedna od dvije strane. */
     public static function remove(int $id, int $userId): bool
     {
         $stmt = Database::pdo()->prepare(

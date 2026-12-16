@@ -18,18 +18,16 @@ use App\Services\QuestionInput;
 use DateTime;
 use Throwable;
 
-/** CMS za kvizove: kreator upravlja svojim kvizovima, administrator svima. */
 final class QuizManageController extends Controller
 {
     private const PER_PAGE = 10;
     private const LIST = '/upravljanje/kvizovi';
-    private const MAX_NEW_QUESTIONS = 30;   // pitanja koja se mogu upisati već na obrascu "Novi kviz"
+    private const MAX_NEW_QUESTIONS = 30;
 
     public function index(): void
     {
         Auth::requireRole('creator', 'admin');
         $authorId = Auth::hasRole('admin') ? null : Auth::id();
-        // Pretraga i filtar po statusu (nepoznat status iz URL-a se zanemaruje).
         $search = mb_substr(get('q'), 0, 100);
         $status = in_array(get('status'), Quiz::STATUSES, true) ? get('status') : null;
         $pager = Paginator::make(Quiz::countForManagement($authorId, $search, $status), self::PER_PAGE);
@@ -73,7 +71,6 @@ final class QuizManageController extends Controller
         }
 
         $data['image_path'] = $upload['path'];
-        // Kviz i sva pitanja spremaju se zajedno: ako bilo što ne uspije, ne ostaje kviz s dijelom pitanja.
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
@@ -84,7 +81,7 @@ final class QuizManageController extends Controller
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();
-            ImageUpload::delete($upload['path']);   // nema siročadi u uploads/ ako upis ne uspije
+            ImageUpload::delete($upload['path']);
             throw $e;
         }
 
@@ -140,7 +137,6 @@ final class QuizManageController extends Controller
         $this->back('success', 'Promjene su spremljene.', self::LIST . "/{$quiz['id']}/uredi");
     }
 
-    /** Objava je moguća tek kad kviz ima pitanja i kad su SVA pitanja odobrena. */
     public function publish(string $id): void
     {
         $quiz = $this->manageableQuiz($id);
@@ -155,9 +151,9 @@ final class QuizManageController extends Controller
             $this->back('error', "Prije objave odobrite sva pitanja (čeka odobrenje: $waiting).", $edit);
         }
         Quiz::setStatus((int) $quiz['id'], 'published');
-        if ($quiz['published_at'] === null) {   // samo prva objava, ne ponovna nakon povlačenja
+        if ($quiz['published_at'] === null) {
             \App\Services\Notifier::quizPublished($quiz);
-            \App\Services\QuizAnnouncement::onFirstPublish((int) $quiz['id'], (array) Auth::user());   // samo admin
+            \App\Services\QuizAnnouncement::onFirstPublish((int) $quiz['id'], (array) Auth::user());
         }
         $this->back('success', 'Kviz je objavljen.', $edit);
     }
@@ -177,12 +173,6 @@ final class QuizManageController extends Controller
         $this->back('success', 'Kviz je obrisan.', self::LIST);
     }
 
-    // ---------- pomoćne metode ----------
-
-    /**
-     * @param ?list<array> $questionForms blokovi pitanja na obrascu "Novi kviz" (ponovni prikaz nakon greške)
-     * @param array<int,array<string,string>> $questionErrors greške po bloku pitanja
-     */
     private function renderForm(?array $quiz, array $form, array $errors, ?array $questionForms = null, array $questionErrors = []): void
     {
         View::render('manage/quiz_form', [
@@ -196,7 +186,6 @@ final class QuizManageController extends Controller
             'errors'     => $errors,
             'categories' => Category::all(),
             'questions'  => $quiz ? Question::forQuiz((int) $quiz['id']) : [],
-            // Kviz dana: nadolazeći datumi i zadnji prijedlog (samo kod uređivanja)
             'dailyDays'     => $quiz ? \App\Models\DailyQuiz::upcomingForQuiz((int) $quiz['id']) : [],
             'dailyProposal' => $quiz ? \App\Models\DailyQuiz::latestProposal((int) $quiz['id']) : null,
         ]);
@@ -226,11 +215,6 @@ final class QuizManageController extends Controller
         ];
     }
 
-    /**
-     * Pitanja upisana na obrascu "Novi kviz": questions[N][type|question_text|answers|correct|accepted|approved].
-     * Potpuno prazni blokovi se preskaču, pa je unos pitanja neobavezan.
-     * @return array{0:list<array>,1:list<array>,2:array<int,array<string,string>>} forme za prikaz, ispravna pitanja, greške po bloku
-     */
     private function newQuestions(): array
     {
         $raw = $_POST['questions'] ?? [];
@@ -268,7 +252,6 @@ final class QuizManageController extends Controller
         return [$forms, $questions, $errors];
     }
 
-    /** @return array{0:array,1:array,2:array} podaci iz forme, podaci za bazu, greške */
     private function validate(?int $quizId): array
     {
         $form = [
@@ -317,7 +300,6 @@ final class QuizManageController extends Controller
             $errors['available_until'] = 'Završetak mora biti nakon početka.';
         }
 
-        // Sadržaj iz editora uvijek prolazi sanitizaciju (zaštita od XSS-a).
         $content = HtmlSanitizer::clean($form['content']);
         $content = trim(strip_tags($content)) === '' ? null : $content;
 

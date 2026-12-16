@@ -8,10 +8,6 @@ use DOMElement;
 use DOMNode;
 use DOMText;
 
-/**
- * Čisti HTML iz rich text editora (whitelist). Dopuštene su samo osnovne oznake za formatiranje,
- * svi atributi se uklanjaju (osim sigurnog href-a na linkovima), a script/style/iframe nestaju.
- */
 final class HtmlSanitizer
 {
     private const ALLOWED = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li', 'h2', 'h3', 'h4',
@@ -54,7 +50,7 @@ final class HtmlSanitizer
             if ($node instanceof DOMText) {
                 continue;
             }
-            if (!$node instanceof DOMElement) {      // komentari, CDATA, processing instructions
+            if (!$node instanceof DOMElement) {
                 $parent->removeChild($node);
                 continue;
             }
@@ -66,7 +62,7 @@ final class HtmlSanitizer
 
             self::walk($node);
 
-            if (!in_array($tag, self::ALLOWED, true)) {   // nepoznata oznaka: zadrži samo tekst/djecu
+            if (!in_array($tag, self::ALLOWED, true)) {
                 while ($node->firstChild) {
                     $parent->insertBefore($node->firstChild, $node);
                 }
@@ -90,7 +86,7 @@ final class HtmlSanitizer
 
     private static function safeUrl(string $url): bool
     {
-        $url = preg_replace('/[\x00-\x20\x7F]+/', '', $url) ?? '';   // trikovi tipa "java\nscript:"
+        $url = preg_replace('/[\x00-\x20\x7F]+/', '', $url) ?? '';
         return (bool) preg_match('#^(https?://|mailto:)#i', $url);
     }
 }

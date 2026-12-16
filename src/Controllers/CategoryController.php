@@ -51,7 +51,6 @@ final class CategoryController extends Controller
         $this->back('success', 'Kategorija je spremljena.', self::BACK);
     }
 
-    /** Pravilo: kategorija koja sadrži kvizove ne može se obrisati. */
     public function destroy(string $id): void
     {
         Auth::requireRole('admin');
@@ -66,7 +65,7 @@ final class CategoryController extends Controller
         try {
             Category::delete($id);
         } catch (PDOException $e) {
-            if ($e->getCode() !== '23000') {   // strani ključ (utrka s novim kvizom)
+            if ($e->getCode() !== '23000') {
                 throw $e;
             }
             $this->back('error', 'Kategorija se ne može obrisati jer se koristi.', self::BACK);
@@ -74,7 +73,6 @@ final class CategoryController extends Controller
         $this->back('success', 'Kategorija je obrisana.', self::BACK);
     }
 
-    /** @return array{0:string,1:?string,2:?string} naziv, opis, greška */
     private function input(): array
     {
         $name = post('name');

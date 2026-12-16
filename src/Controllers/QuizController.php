@@ -13,7 +13,6 @@ use App\Models\Friendship;
 use App\Models\Quiz;
 use App\Models\Rating;
 
-/** Javni dio: popis kvizova (pretraga, filtriranje, straničenje) i detalj kviza. */
 final class QuizController extends Controller
 {
     private const PER_PAGE = 6;
@@ -26,7 +25,6 @@ final class QuizController extends Controller
 
         $sort = array_key_exists(get('sort'), Quiz::SORTS) ? get('sort') : 'najnoviji';
 
-        // "Prijatelji prvo" (samo za prijavljene): kvizovi prijatelja na vrhu, zatim ostali, svi po odabranom sortiranju.
         $friendsFirst = Auth::check() && get('prijatelji') === '1';
         $friendIds = $friendsFirst ? Friendship::friendIds((int) Auth::id()) : [];
 
@@ -49,10 +47,7 @@ final class QuizController extends Controller
             'friendsFirst' => $friendsFirst,
             'hasFriends'   => $friendIds !== [],
             'pager'      => $pager,
-            // Korisnik vidi i kvizove samo za prijatelje, a javni API (bez sesije) ih ne vraća:
-            // tada pretragu i straničenje radi poslužitelj, ne JavaScript.
             'privateVisible' => $viewer !== null && $total !== Quiz::countPublished($search, $categoryId),
-            // Pretraga, filtriranje i straničenje u pregledniku idu preko vlastitog API-ja.
             'pageScripts' => [asset('js/quiz-list.js')],
         ]);
     }
@@ -64,12 +59,10 @@ final class QuizController extends Controller
             $this->notFound();
         }
 
-        // Kviz "samo za prijatelje": ostali dobiju 404 (ne otkriva se ni da kviz postoji).
         if (!Quiz::canView($quiz, Auth::user())) {
             $this->notFound();
         }
 
-        // Nacrti i povučeni kvizovi nisu javni: vidi ih samo autor i administrator.
         $preview = false;
         if ($quiz['status'] !== 'published') {
             if (!Auth::check() || !$this->canManage($quiz)) {
@@ -88,13 +81,11 @@ final class QuizController extends Controller
             'myRating'      => $userId !== null ? Rating::forUser((int) $quiz['id'], $userId) : null,
             'canRate'       => $myBest !== null,
             'myBest'        => $myBest,
-            // Kviz s jednim pokušajem koji je korisnik već riješio: umjesto gumba prikazuje se rezultat.
             'alreadyDone'   => (bool) $quiz['single_attempt'] && $myBest !== null,
             'quiz'        => $quiz,
             'preview'     => $preview,
             'unavailable' => AttemptController::unavailableReason($quiz),
             'leaderboard' => $preview ? [] : Attempt::leaderboard((int) $quiz['id']),
-            // Stanje prijateljstva s autorom: false = gumb se ne prikazuje (neprijavljen ili vlastiti kviz).
             'friendship'  => Auth::check() && (int) $quiz['author_id'] !== Auth::id()
                 ? (Friendship::between((int) Auth::id(), (int) $quiz['author_id']) ?? 'none')
                 : false,

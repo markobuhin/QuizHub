@@ -5,7 +5,6 @@ namespace App\Core;
 
 final class Paginator
 {
-    /** @return array{page:int,pages:int,perPage:int,offset:int,total:int} */
     public static function make(int $total, int $perPage): array
     {
         $pages = max(1, (int) ceil($total / $perPage));

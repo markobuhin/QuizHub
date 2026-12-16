@@ -1,18 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Automatizirani testovi ključne poslovne logike (bez baze i bez vanjskih biblioteka).
- * Pokretanje:  php tests/run.php
- *   - bodovanje odgovora (App\Models\Attempt::grade)
- *   - provjera JSON Scheme (App\Core\JsonSchema)
- *   - pretvaranje u XML (App\Core\ApiResponse::toXml)
- *   - provjera unosa pitanja (App\Services\QuestionInput)
- *   - sanitizacija HTML-a (App\Core\HtmlSanitizer)
- *   - tekst automatske novosti "Kviz dana" (App\Services\DailyAnnouncement::text)
- *   - vidljivost kviza "samo za prijatelje" (App\Models\Quiz::canView, dio bez baze)
- */
-
 if (PHP_SAPI !== 'cli') {
     exit('Samo za naredbeni redak.');
 }
@@ -41,7 +29,6 @@ function check(string $name, bool $ok): void
     echo ($ok ? "  OK    " : "  GREŠKA ") . $name . PHP_EOL;
 }
 
-// ---------- bodovanje ----------
 echo "Bodovanje odgovora\n";
 $single = ['type' => 'single_choice', 'answers' => [
     ['id' => 1, 'answer_text' => 'Augustus', 'is_correct' => 1],
@@ -72,7 +59,6 @@ check('nadopunjavanje: alternativni odgovor', Attempt::grade($fill, 'mlijecna st
 check('nadopunjavanje: pogrešan odgovor', Attempt::grade($fill, 'Andromeda')[1] === false);
 check('nadopunjavanje: prazan odgovor', Attempt::grade($fill, '   ') === [null, false]);
 
-// ---------- JSON Schema ----------
 echo "JSON Schema\n";
 $schema = JsonSchema::fromFile(ROOT_PATH . '/docs/schemas/quiz-create.schema.json');
 $valid = json_decode((string) file_get_contents(ROOT_PATH . '/docs/examples/quiz-valid.json'), true);
@@ -90,7 +76,6 @@ check('PATCH: prazan objekt se odbija', $update->validate([]) !== []);
 check('PATCH: nedopušten status se odbija', isset($update->validate(['status' => 'obrisan'])['status']));
 check('PATCH: null za vremensko ograničenje je dopušten', $update->validate(['time_limit_seconds' => null]) === []);
 
-// ---------- XML ----------
 echo "XML izlaz\n";
 $xml = ApiResponse::toXml(['data' => [['id' => 1, 'title' => 'A & <B>', 'image_url' => null]]]);
 $doc = new DOMDocument();
@@ -98,7 +83,6 @@ check('XML je dobro oblikovan', $doc->loadXML($xml, LIBXML_NONET) === true);
 check('posebni znakovi su escapirani', $doc->getElementsByTagName('title')->item(0)?->textContent === 'A & <B>');
 check('null je označen atributom nil', $doc->getElementsByTagName('image_url')->item(0)?->getAttribute('nil') === 'true');
 
-// ---------- provjera unosa pitanja (obrazac pitanja i obrazac "Novi kviz") ----------
 echo "Provjera unosa pitanja\n";
 $q = static fn (array $in): array => QuestionInput::parse($in + ['answers' => [], 'correct' => [], 'accepted' => '', 'approved' => true]);
 [, $ans, $err] = $q(['type' => 'single_choice', 'question_text' => 'Najveći planet?', 'answers' => ['Mars', 'Jupiter', ''], 'correct' => ['1']]);
@@ -114,7 +98,6 @@ check('odbija nepoznatu vrstu i prazan tekst', isset($err['type'], $err['questio
 check('prazan blok pitanja se prepoznaje', QuestionInput::isBlank(['question_text' => ' ', 'answers' => ['', ' '], 'accepted' => '']));
 check('blok s ijednim odgovorom nije prazan', !QuestionInput::isBlank(['question_text' => '', 'answers' => ['', 'A']]));
 
-// ---------- tekst novosti "Kviz dana" ----------
 echo "Novost Kviz dana\n";
 $dt = DailyAnnouncement::text(['title' => 'Rim & <Kartaga>', 'summary' => 'Kratko.', 'category' => 'Povijest'], '2026-12-15');
 check('naslov sadrži datum i naziv kviza', $dt['title'] === 'Kviz dana 15.12.2026.: Rim & <Kartaga>');
@@ -127,7 +110,6 @@ $nt = QuizAnnouncement::text(['title' => 'Otoci <b>', 'summary' => 'Jadran.', 'c
 check('naslov "Novi kviz: ..." bez escapeanja (escapea ga prikaz)', $nt['title'] === 'Novi kviz: Otoci <b>');
 check('sadržaj escapea naziv i navodi kategoriju i sažetak', str_contains($nt['content'], 'Otoci &lt;b&gt;') && str_contains($nt['content'], '(Geografija)') && str_contains($nt['content'], 'Jadran.'));
 
-// ---------- vidljivost kviza "samo za prijatelje" (dio bez baze) ----------
 echo "Kviz samo za prijatelje\n";
 $priv = ['friends_only' => 1, 'author_id' => 7];
 check('javni kviz vide svi, i neprijavljeni', \App\Models\Quiz::canView(['friends_only' => 0, 'author_id' => 7], null));
@@ -135,7 +117,6 @@ check('kviz samo za prijatelje: neprijavljeni ga ne vidi', !\App\Models\Quiz::ca
 check('kviz samo za prijatelje: autor ga vidi', \App\Models\Quiz::canView($priv, ['id' => 7, 'role' => 'creator']));
 check('kviz samo za prijatelje: administrator ga vidi', \App\Models\Quiz::canView($priv, ['id' => 1, 'role' => 'admin']));
 
-// ---------- sanitizacija ----------
 echo "Sanitizacija HTML-a\n";
 $clean = HtmlSanitizer::clean('<p onclick="x()">Hi<script>alert(1)</script><img src=x onerror=alert(1)><a href="javascript:alert(1)">l</a></p>');
 check('uklanja <script>', !str_contains($clean, 'script'));
@@ -143,11 +124,9 @@ check('uklanja on* atribute', !str_contains($clean, 'onclick') && !str_contains(
 check('uklanja javascript: poveznice', !str_contains(strtolower($clean), 'javascript:'));
 check('zadržava dopuštene oznake', str_contains(HtmlSanitizer::clean('<p><strong>x</strong></p>'), '<strong>x</strong>'));
 
-// ---------- OpenAPI specifikacija ----------
 echo "OpenAPI specifikacija\n";
 $spec = json_decode((string) file_get_contents(ROOT_PATH . '/docs/openapi.json'), true);
 check('docs/openapi.json je ispravan JSON (OpenAPI 3.1)', is_array($spec) && ($spec['openapi'] ?? '') === '3.1.0');
-// Svaka API ruta iz public/index.php mora biti dokumentirana (osim same specifikacije).
 preg_match_all("#\\\$router->(get|post|patch|put|delete)\\('/api/v1(/[^']*)'#", (string) file_get_contents(ROOT_PATH . '/public/index.php'), $m, PREG_SET_ORDER);
 $undocumented = [];
 foreach ($m as [, $method, $path]) {

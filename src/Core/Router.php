@@ -5,7 +5,6 @@ namespace App\Core;
 
 final class Router
 {
-    /** @var array<int, array{method:string, regex:string, handler:array}> */
     private array $routes = [];
 
     public function get(string $path, array $handler): void
@@ -30,7 +29,6 @@ final class Router
 
     private function add(string $method, string $path, array $handler): void
     {
-        // "/kviz/{id}" -> regex s imenovanom grupom (?P<id>[^/]+)
         $regex = '#^' . preg_replace('#\{(\w+)\}#', '(?P<$1>[^/]+)', $path) . '$#';
         $this->routes[] = ['method' => $method, 'regex' => $regex, 'handler' => $handler];
     }

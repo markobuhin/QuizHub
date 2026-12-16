@@ -4,7 +4,6 @@ use App\Core\Flash;
 
 $currentUser = Auth::user();
 $pageTitle = isset($title) ? $title . ' | ' . config('app.name') : config('app.name');
-// Pojedini prikazi mogu postaviti $pageStyles / $pageScripts (nizovi URL-ova) za dodatne datoteke.
 $pageStyles  = $pageStyles ?? [];
 $pageScripts = $pageScripts ?? [];
 ?>

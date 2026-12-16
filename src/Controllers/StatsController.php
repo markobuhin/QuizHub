@@ -8,7 +8,6 @@ use App\Core\Controller;
 use App\Core\View;
 use App\Models\Stats;
 
-/** Administratorska statistika: brojke i grafovi iz postojećih podataka. */
 final class StatsController extends Controller
 {
     public function index(): void

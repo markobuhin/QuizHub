@@ -1,11 +1,4 @@
 <?php
-/**
- * Jedan blok pitanja na obrascu "Novi kviz".
- * @var string|int $index  indeks u questions[...] (u predlošku za JavaScript je "__i__")
- * @var array      $q      forma pitanja (type, question_text, answers, accepted, approved)
- * @var array      $errs   greške za ovo pitanje
- * @var int        $rows   broj redaka za ponuđene odgovore
- */
 $name = static fn (string $field): string => "questions[$index][$field]";
 $id = static fn (string $field): string => "q-$index-$field";
 $err = static fn (string $k): string => isset($errs[$k]) ? '<p class="field-error">' . e($errs[$k]) . '</p>' : '';

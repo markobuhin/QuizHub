@@ -1,8 +1,4 @@
 <?php
-/**
- * @var array $days [['day' => 'Y-m-d', 'manual' => ?array, 'shown' => ?array], ...]
- * @var array $proposals @var array $recent @var array $quizzes @var string $today @var string $last
- */
 $weekday = ['Ned', 'Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub'];
 $dayLabel = static fn (string $d): string => $weekday[(int) date('w', strtotime($d))] . ' ' . date('d.m.', strtotime($d));
 ?>

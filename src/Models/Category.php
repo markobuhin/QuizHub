@@ -20,7 +20,6 @@ final class Category
         )->fetchAll();
     }
 
-    /** Za javni API: broje se samo objavljeni kvizovi (nacrti se ne otkrivaju ni brojem). */
     public static function allWithPublishedCounts(): array
     {
         return Database::pdo()->query(
@@ -44,7 +43,6 @@ final class Category
         return (bool) $stmt->fetchColumn();
     }
 
-    /** Slug je jedinstven: ako postoji, dodaje se -2, -3, ... */
     public static function uniqueSlug(string $name, ?int $exceptId = null): string
     {
         $base = slugify($name);

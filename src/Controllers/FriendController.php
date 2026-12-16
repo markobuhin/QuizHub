@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Services\Notifier;
 use PDOException;
 
-/** Prijatelji: slanje, prihvaćanje i odbijanje zahtjeva te uklanjanje prijatelja. */
 final class FriendController extends Controller
 {
     private const BACK = '/prijatelji';
@@ -28,7 +27,6 @@ final class FriendController extends Controller
         ]);
     }
 
-    /** Zahtjev po korisničkom imenu (obrazac na /prijatelji ili gumb uz autora kviza). */
     public function send(): void
     {
         Auth::requireLogin();
@@ -36,7 +34,6 @@ final class FriendController extends Controller
         $back = $this->safeBack();
         $target = User::findByUsername(post('username'));
 
-        // Neaktivni računi se ponašaju kao da ne postoje.
         if ($target === null || !$target['is_active']) {
             $this->back('error', 'Korisnik s tim korisničkim imenom ne postoji.', $back);
         }
@@ -49,7 +46,6 @@ final class FriendController extends Controller
             if ($existing['status'] === 'accepted') {
                 $this->back('warning', "Vi i {$target['username']} već ste prijatelji.", $back);
             }
-            // Ako je druga strana već poslala zahtjev meni, slanje znači prihvaćanje.
             if ((int) $existing['addressee_id'] === (int) $me['id']
                 && Friendship::accept((int) $existing['id'], (int) $me['id']) !== null) {
                 Notifier::friendAccepted($me, (int) $target['id']);
@@ -61,7 +57,7 @@ final class FriendController extends Controller
         try {
             Friendship::request((int) $me['id'], (int) $target['id']);
         } catch (PDOException $e) {
-            if ($e->getCode() !== '23000') {   // dvostruki klik: jedinstveni ključ para
+            if ($e->getCode() !== '23000') {
                 throw $e;
             }
             $this->back('warning', 'Zahtjev je već poslan i čeka odgovor.', $back);
@@ -82,7 +78,6 @@ final class FriendController extends Controller
         $this->back('success', 'Zahtjev je prihvaćen.', self::BACK);
     }
 
-    /** Odbij primljeni zahtjev, povuci poslani ili ukloni prijatelja. */
     public function remove(string $id): void
     {
         Auth::requireLogin();
@@ -92,7 +87,6 @@ final class FriendController extends Controller
         $this->back('success', 'Gotovo.', self::BACK);
     }
 
-    /** Povratak samo na lokalnu putanju (zaštita od otvorenog preusmjeravanja). */
     private function safeBack(): string
     {
         $back = post('back');

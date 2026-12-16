@@ -5,7 +5,6 @@ namespace App\Core;
 
 use PDO;
 
-/** Jedna PDO veza za cijeli zahtjev. Svi upiti u aplikaciji koriste prepared statements. */
 final class Database
 {
     private static ?PDO $pdo = null;

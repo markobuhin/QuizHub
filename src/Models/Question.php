@@ -8,7 +8,6 @@ use Throwable;
 
 final class Question
 {
-    /** Pitanja kviza s odgovorima (za CMS: i neodobrena). */
     public static function forQuiz(int $quizId): array
     {
         $pdo = Database::pdo();
@@ -33,7 +32,6 @@ final class Question
         return $questions;
     }
 
-    /** Samo odobrena pitanja: jedino ona se prikazuju pri rješavanju i boduju. */
     public static function approvedForQuiz(int $quizId): array
     {
         return array_values(array_filter(self::forQuiz($quizId), static fn (array $q): bool => (int) $q['approved'] === 1));
@@ -54,12 +52,9 @@ final class Question
         return $q;
     }
 
-    /** @param list<array{text:string,correct:bool}> $answers */
     public static function create(int $quizId, string $type, string $text, array $answers, bool $approved): int
     {
         $pdo = Database::pdo();
-        // Pitanje i njegovi odgovori moraju se spremiti zajedno. Ako je transakcija već otvorena
-        // (npr. kviz i pitanja se spremaju zajedno), pitanje postaje dio nje.
         $own = !$pdo->inTransaction();
         if ($own) {
             $pdo->beginTransaction();
@@ -87,12 +82,6 @@ final class Question
         }
     }
 
-    /**
-     * Uvoz više pitanja odjednom (npr. iz vanjskog servisa) u jednoj transakciji.
-     * Pitanje s tekstom koji već postoji u kvizu se preskače.
-     * @param list<array{text:string, answers:list<array{text:string,correct:bool}>}> $items
-     * @return int broj uvezenih pitanja
-     */
     public static function createMany(int $quizId, string $type, array $items, bool $approved): int
     {
         $pdo = Database::pdo();
@@ -162,11 +151,6 @@ final class Question
         Database::pdo()->prepare('UPDATE questions SET approved = 1 WHERE quiz_id = :id')->execute(['id' => $quizId]);
     }
 
-    /**
-     * Odobrava odabrana pitanja, ali samo ona koja pripadaju tom kvizu (tuđi ID-jevi se ignoriraju).
-     * @param int[] $ids
-     * @return int broj pitanja koja su stvarno odobrena (već odobrena se ne broje)
-     */
     public static function approveMany(int $quizId, array $ids): int
     {
         $ids = array_values(array_unique(array_filter($ids, static fn (int $id) => $id > 0)));
@@ -184,7 +168,6 @@ final class Question
         Database::pdo()->prepare('DELETE FROM questions WHERE id = :id')->execute(['id' => $id]);
     }
 
-    /** @return array{total:int,approved:int} */
     public static function counts(int $quizId): array
     {
         $stmt = Database::pdo()->prepare('SELECT COUNT(*) AS total, COALESCE(SUM(approved), 0) AS approved FROM questions WHERE quiz_id = :id');

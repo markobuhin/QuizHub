@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/** Validacija na poslužitelju. Za svako polje pamti se samo prva greška. */
 final class Validator
 {
     private array $errors = [];
@@ -45,7 +44,6 @@ final class Validator
         return $this;
     }
 
-    /** Lozinka: najmanje 8 znakova, barem jedno slovo i jedna znamenka. */
     public function password(string $field, string $label): self
     {
         $value = (string) ($this->data[$field] ?? '');

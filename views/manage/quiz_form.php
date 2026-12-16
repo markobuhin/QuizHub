@@ -130,7 +130,6 @@ $err = static fn (string $k): string => isset($errors[$k]) ? '<p class="field-er
     </div>
 
     <?php if ($total > $approved): ?>
-        <?php /* Kvačice uz pitanja pripadaju ovom obrascu preko atributa form="bulk-approve". */ ?>
         <div class="approval-tools">
             <form method="post" action="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/odobri-odabrana')) ?>" id="bulk-approve" class="inline-form">
                 <?= csrf_field() ?><button type="submit" class="btn btn-small">Odobri odabrana</button>

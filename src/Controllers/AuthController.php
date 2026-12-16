@@ -51,7 +51,7 @@ final class AuthController
                 Flash::add('success', 'Račun je uspješno stvoren. Dobrodošli!');
                 redirect('/profil');
             } catch (PDOException $e) {
-                if ($e->getCode() !== '23000') { // 23000 = duplikat (utrka između dvije registracije)
+                if ($e->getCode() !== '23000') {
                     throw $e;
                 }
                 $errors['email'] = 'Korisničko ime ili e-mail već postoje.';

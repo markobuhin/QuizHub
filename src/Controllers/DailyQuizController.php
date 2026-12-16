@@ -10,17 +10,12 @@ use App\Models\DailyQuiz;
 use App\Models\Quiz;
 use App\Services\Notifier;
 
-/**
- * Kviz dana: kreator predlaže svoj objavljeni kviz, administrator vodi raspored
- * (odobrava prijedloge za određeni datum ili sam postavlja bilo koji objavljeni kviz).
- */
 final class DailyQuizController extends Controller
 {
     private const ADMIN = '/admin/kviz-dana';
     private const DAYS = 14;
     public const NOTE_MAX = 255;
 
-    /** POST /upravljanje/kvizovi/{id}/predlozi-kviz-dana (kreator za svoj kviz). */
     public function propose(string $id): void
     {
         $quiz = $this->manageableQuiz($id);
@@ -45,7 +40,6 @@ final class DailyQuizController extends Controller
         $this->back('success', 'Prijedlog je poslan administratoru.', $back);
     }
 
-    /** GET /admin/kviz-dana: raspored za sljedećih 14 dana i prijedlozi kreatora. */
     public function index(): void
     {
         Auth::requireRole('admin');
@@ -57,7 +51,6 @@ final class DailyQuizController extends Controller
         for ($i = 0; $i < self::DAYS; $i++) {
             $day = date('Y-m-d', strtotime("+$i day"));
             $set = $manual[$day] ?? null;
-            // Ako je postavljeni kviz u međuvremenu povučen, taj dan prikazuje automatski izbor.
             $days[] = [
                 'day'    => $day,
                 'manual' => $set,
@@ -76,7 +69,6 @@ final class DailyQuizController extends Controller
         ]);
     }
 
-    /** POST /admin/kviz-dana: postavlja kviz za datum, ili odobrava prijedlog (proposal_id). */
     public function assign(): void
     {
         Auth::requireRole('admin');
@@ -113,7 +105,6 @@ final class DailyQuizController extends Controller
             . ($replaced ? ' Prethodni kviz za taj dan je zamijenjen.' : ''), self::ADMIN);
     }
 
-    /** POST /admin/kviz-dana/ukloni: dan se vraća na automatski izbor. */
     public function clear(): void
     {
         Auth::requireRole('admin');
@@ -122,7 +113,6 @@ final class DailyQuizController extends Controller
         $this->back('success', 'Za ' . fmt_date($day, 'd.m.Y.') . ' kviz dana se ponovno bira automatski.', self::ADMIN);
     }
 
-    /** POST /admin/kviz-dana/prijedlozi/{id}/odbij */
     public function reject(string $id): void
     {
         Auth::requireRole('admin');
@@ -134,7 +124,6 @@ final class DailyQuizController extends Controller
         $this->back('success', 'Prijedlog je odbijen.', self::ADMIN);
     }
 
-    /** Datum mora biti valjan i ne smije biti u prošlosti (prošli dani se ne mijenjaju). */
     private function validDay(string $raw): string
     {
         $d = \DateTime::createFromFormat('!Y-m-d', $raw);

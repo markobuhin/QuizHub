@@ -32,7 +32,6 @@ final class User
         return $stmt->fetch() ?: null;
     }
 
-    /** @return int[] */
     public static function activeAdminIds(): array
     {
         return array_map('intval', Database::pdo()->query(
@@ -54,7 +53,6 @@ final class User
         return (bool) $stmt->fetchColumn();
     }
 
-    /** Nova registracija uvijek dobiva osnovnu ulogu; korisnik ne može sam odabrati ovlasti. */
     public static function create(string $username, string $email, string $password): int
     {
         $pdo = Database::pdo();
@@ -81,8 +79,6 @@ final class User
         $stmt = Database::pdo()->prepare('UPDATE users SET password_hash = :p WHERE id = :id');
         $stmt->execute(['p' => password_hash($password, PASSWORD_DEFAULT), 'id' => $id]);
     }
-
-    // ---------- administracija korisnika ----------
 
     public static function roles(): array
     {

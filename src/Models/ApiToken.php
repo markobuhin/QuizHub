@@ -5,15 +5,10 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/**
- * Tokeni za vlastiti API. Korisnik vidi token samo jednom, pri izradi;
- * u bazi se čuva samo SHA-256 hash (kao lozinka: krađa baze ne otkriva tokene).
- */
 final class ApiToken
 {
     public const PREFIX = 'qh_';
 
-    /** @return string token u čitljivom obliku (prikazuje se samo jednom) */
     public static function create(int $userId, string $name): string
     {
         $plain = self::PREFIX . bin2hex(random_bytes(24));
@@ -22,7 +17,6 @@ final class ApiToken
         return $plain;
     }
 
-    /** Aktivni korisnik kojem token pripada (deaktivirani računi ne mogu koristiti API). */
     public static function userFor(string $plain): ?array
     {
         if (!preg_match('/^' . self::PREFIX . '[a-f0-9]{48}$/', $plain)) {
@@ -52,7 +46,6 @@ final class ApiToken
         return $stmt->fetchAll();
     }
 
-    /** Briše samo vlastiti token. */
     public static function delete(int $id, int $userId): bool
     {
         $stmt = Database::pdo()->prepare('DELETE FROM api_tokens WHERE id = :id AND user_id = :u');

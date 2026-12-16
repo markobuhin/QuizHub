@@ -1,4 +1,3 @@
-<?php /** @var array $quiz */ ?>
 <article class="card quiz-card<?= !empty($featured) ? ' quiz-card-featured' : '' ?>">
     <?php if (!empty($quiz['image_path'])): ?>
         <img class="quiz-thumb" src="<?= e(url('/' . $quiz['image_path'])) ?>" alt="" loading="lazy">

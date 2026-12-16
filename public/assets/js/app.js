@@ -1,6 +1,4 @@
-// Zajednički JavaScript za sve stranice. Svaki dio radi i bez JavaScripta (obrasci se tada šalju normalno).
 
-// Potvrda opasnih radnji: <form data-confirm="Poruka ...">
 document.addEventListener('submit', function (event) {
     var message = event.target.getAttribute('data-confirm');
     if (message && !window.confirm(message)) {
@@ -8,7 +6,6 @@ document.addEventListener('submit', function (event) {
     }
 });
 
-// Šalje obrazac u pozadini (fetch). Poslužitelj prepozna zaglavlje X-Requested-With i vrati 204 umjesto preusmjeravanja.
 function sendInBackground(form) {
     return fetch(form.action, {
         method: 'POST',
@@ -18,7 +15,6 @@ function sendInBackground(form) {
     });
 }
 
-// Umjesto praznog popisa prikaži poruku (npr. "Nemate obavijesti.") i makni gumb "Obriši sve".
 function showEmpty(list) {
     var message = document.createElement('p');
     message.className = 'notif-empty';
@@ -31,7 +27,6 @@ function showEmpty(list) {
     }
 }
 
-// Smanji broj na kartici "Za mene" / "Novosti" kad se makne nepročitana stavka.
 function decreaseTabCount(item) {
     var section = item.closest('.notif-body');
     var tab = section && document.querySelector('.notif-tab[aria-controls="' + section.id + '"]');
@@ -47,7 +42,6 @@ function decreaseTabCount(item) {
     }
 }
 
-// Gumb ✕: ukloni jednu obavijest bez ponovnog učitavanja stranice.
 document.addEventListener('submit', function (event) {
     var form = event.target;
     if (event.defaultPrevented || !form.classList.contains('notification-dismiss')) {
@@ -59,7 +53,6 @@ document.addEventListener('submit', function (event) {
 
     sendInBackground(form)
         .then(function (response) {
-            // 404 znači da je obavijest već uklonjena (npr. u drugoj kartici preglednika)
             if (response.status !== 204 && response.status !== 404) {
                 throw new Error('HTTP ' + response.status);
             }
@@ -71,17 +64,16 @@ document.addEventListener('submit', function (event) {
                 return;
             }
             if (list.hasAttribute('data-empty-text')) {
-                showEmpty(list);                                      // prozorčić sa zvoncem
+                showEmpty(list);
             } else {
-                window.location.href = window.location.pathname;    // stranica s obavijestima
+                window.location.href = window.location.pathname;
             }
         })
         .catch(function () {
-            form.submit();   // ako fetch ne uspije, obrazac se pošalje normalno
+            form.submit();
         });
 });
 
-// "Obriši sve" u prozorčiću (potvrdu već traži data-confirm iznad).
 document.addEventListener('submit', function (event) {
     var form = event.target;
     if (event.defaultPrevented || !form.classList.contains('notification-clear')) {
@@ -105,7 +97,6 @@ document.addEventListener('submit', function (event) {
         });
 });
 
-// Prozorčić sa zvoncem: kartice "Za mene" / "Novosti" i označavanje obavijesti pročitanima pri otvaranju.
 (function () {
     var menu = document.querySelector('details.notif-menu');
     if (!menu) {
@@ -123,12 +114,11 @@ document.addEventListener('submit', function (event) {
     tabs.forEach(function (tab) {
         tab.addEventListener('click', function () { showTab(tab); });
     });
-    showTab(tabs[0]);   // bez JavaScripta obje kartice su vidljive jedna ispod druge
+    showTab(tabs[0]);
 
     var alreadyMarked = false;
     menu.addEventListener('toggle', function () {
         if (!menu.open) {
-            // pri zatvaranju makni oznaku "nepročitano" s upravo viđenih obavijesti
             if (alreadyMarked) {
                 menu.querySelectorAll('.notif-item.is-unread').forEach(function (item) {
                     item.classList.remove('is-unread');
@@ -161,7 +151,6 @@ document.addEventListener('submit', function (event) {
     });
 })();
 
-// Uređivanje kviza: na gumbu "Odobri odabrana (n)" piše koliko je pitanja označeno kvačicom.
 (function () {
     var form = document.getElementById('bulk-approve');
     if (!form) {
@@ -186,8 +175,6 @@ document.addEventListener('submit', function (event) {
     updateCount();
 })();
 
-// Tamni / svijetli način rada. Dok korisnik ne odabere, vrijedi postavka operativnog sustava.
-// Izbor se pamti u localStorage, a primjenjuje se već u <head> (vidi layout.php) da stranica ne bljesne.
 (function () {
     var button = document.getElementById('theme-toggle');
     if (!button) {
@@ -213,7 +200,6 @@ document.addEventListener('submit', function (event) {
         try {
             localStorage.setItem('theme', next);
         } catch (e) {
-            // privatni način preglednika: izbor se samo ne zapamti
         }
         updateButton();
     });
@@ -221,7 +207,6 @@ document.addEventListener('submit', function (event) {
     updateButton();
 })();
 
-// Padajući izbornici u zaglavlju (<details>) zatvaraju se klikom izvan njih i tipkom Escape.
 (function () {
     var menus = document.querySelectorAll('details.nav-menu');
 

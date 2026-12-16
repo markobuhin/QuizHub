@@ -10,10 +10,6 @@ use App\Models\Question;
 use App\Services\ExternalServiceException;
 use App\Services\OpenTriviaClient;
 
-/**
- * Uvoz pitanja iz vanjskog servisa Open Trivia DB.
- * Uvezena pitanja se spremaju kao NEODOBRENA: kreator ih mora pregledati (i po želji prevesti) prije objave.
- */
 final class TriviaImportController extends Controller
 {
     private const DIFFICULTIES = ['easy' => 'Lako', 'medium' => 'Srednje', 'hard' => 'Teško'];

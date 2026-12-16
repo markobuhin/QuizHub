@@ -1,4 +1,3 @@
-<?php /** @var string $specUrl */ ?>
 <!DOCTYPE html>
 <html lang="hr">
 <head>

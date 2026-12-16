@@ -1,4 +1,3 @@
-<?php /** @var array $attempt @var array $questions @var ?int $remaining */ ?>
 <div class="page-head">
     <h1><?= e($attempt['quiz_title']) ?></h1>
     <?php if ($remaining !== null): ?>

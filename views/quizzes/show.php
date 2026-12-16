@@ -33,7 +33,7 @@
     <p class="lead"><?= e($quiz['summary']) ?></p>
 
     <?php if (!empty($quiz['content'])): ?>
-        <div class="rich-text"><?= $quiz['content'] /* sanitizirano pri spremanju (HtmlSanitizer) */ ?></div>
+        <div class="rich-text"><?= $quiz['content'] ?></div>
     <?php endif; ?>
 
     <?php if (!empty($quiz['keywords'])): ?>

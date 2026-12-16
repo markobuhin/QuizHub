@@ -8,10 +8,8 @@ use App\Core\View;
 use App\Models\Question;
 use App\Services\QuestionInput;
 
-/** Pitanja unutar kviza (samo autor kviza ili administrator). */
 final class QuestionController extends Controller
 {
-
     public function create(string $id): void
     {
         $quiz = $this->manageableQuiz($id);
@@ -70,7 +68,6 @@ final class QuestionController extends Controller
         $this->approvalDone($quiz, 'Sva pitanja su odobrena.', '#pitanja');
     }
 
-    /** "Odobri odabrana": pitanja označena kvačicama (ids[]). */
     public function approveSelected(string $id): void
     {
         $quiz = $this->manageableQuiz($id);
@@ -95,15 +92,11 @@ final class QuestionController extends Controller
         $this->back('success', 'Pitanje je obrisano.', "/upravljanje/kvizovi/{$quiz['id']}/uredi");
     }
 
-    // ---------- pomoćne metode ----------
-
-    /** Nakon promjene odobrenja vrati korisnika na isto mjesto stranice (sidro #pitanje-N ili #pitanja). */
     private function approvalDone(array $quiz, string $message, string $anchor): never
     {
         $this->back('success', $message, "/upravljanje/kvizovi/{$quiz['id']}/uredi$anchor");
     }
 
-    /** Pitanje mora pripadati upravo ovom kvizu (sprječava uređivanje tuđih pitanja preko krivog URL-a). */
     private function questionOf(array $quiz, string $rawQid): array
     {
         $question = Question::find($this->id($rawQid));
@@ -144,7 +137,6 @@ final class QuestionController extends Controller
         return $form;
     }
 
-    /** @return array{0:array,1:list<array{text:string,correct:bool}>,2:array} forma, odgovori za bazu, greške */
     private function parse(): array
     {
         return QuestionInput::parse([

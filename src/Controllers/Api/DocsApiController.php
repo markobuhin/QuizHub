@@ -6,14 +6,8 @@ namespace App\Controllers\Api;
 use App\Core\ApiResponse;
 use App\Core\View;
 
-/**
- * Interaktivna dokumentacija API-ja (OpenAPI 3.1 + Swagger UI).
- *   GET /api/v1/openapi.json  specifikacija (docs/openapi.json)
- *   GET /api/docs             Swagger UI stranica
- */
 final class DocsApiController
 {
-    /** Specifikacija s točnom adresom poslužitelja i shemama iz docs/schemas (jedan izvor istine za validaciju i dokumentaciju). */
     public function spec(): void
     {
         $spec = $this->readJson(ROOT_PATH . '/docs/openapi.json');
@@ -25,13 +19,13 @@ final class DocsApiController
         foreach (['QuizCreate' => 'quiz-create.schema.json', 'QuizUpdate' => 'quiz-update.schema.json'] as $name => $file) {
             $schema = $this->readJson(ROOT_PATH . '/docs/schemas/' . $file);
             if ($schema !== null) {
-                unset($schema['$schema'], $schema['$id']);   // unutar OpenAPI dokumenta nisu potrebni
+                unset($schema['$schema'], $schema['$id']);
                 $spec['components']['schemas'][$name] = $schema;
             }
         }
 
         header('Content-Type: application/json; charset=utf-8');
-        header('Access-Control-Allow-Origin: *');   // da je mogu učitati i vanjski alati (npr. editor.swagger.io)
+        header('Access-Control-Allow-Origin: *');
         echo json_encode($spec, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 

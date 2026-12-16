@@ -12,12 +12,10 @@ use App\Models\Question;
 use App\Models\Quiz;
 use App\Services\Notifier;
 
-/** Rješavanje kviza: pokretanje pokušaja, predaja odgovora, rezultat. */
 final class AttemptController extends Controller
 {
     public const SINGLE_ATTEMPT_DONE = 'Ovaj kviz se može riješiti samo jednom, a vi ste ga već riješili.';
 
-    /** Razlog zbog kojeg se kviz trenutno ne može rješavati, ili null ako može. */
     public static function unavailableReason(array $quiz): ?string
     {
         if ($quiz['status'] !== 'published') {
@@ -40,7 +38,6 @@ final class AttemptController extends Controller
     {
         Auth::requireLogin();
         $quiz = Quiz::findDetail($this->id($id));
-        // Kviz "samo za prijatelje" za ostale ne postoji (404, ne otkriva se ni da postoji).
         if ($quiz === null || $quiz['status'] !== 'published' || !Quiz::canView($quiz, Auth::user())) {
             $this->notFound();
         }
@@ -52,7 +49,6 @@ final class AttemptController extends Controller
         $userId = (int) Auth::id();
         $singleAttempt = (bool) $quiz['single_attempt'];
 
-        // Kviz koji se može riješiti samo jednom: tko ga je već riješio, vidi samo svoj rezultat.
         if ($singleAttempt && ($done = Attempt::bestForUser((int) $quiz['id'], $userId)) !== null) {
             $this->back('warning', self::SINGLE_ATTEMPT_DONE, '/pokusaji/' . $done['id'] . '/rezultat');
         }
@@ -65,9 +61,7 @@ final class AttemptController extends Controller
                 Flash::add('warning', 'Nastavljate započeti pokušaj.');
                 redirect('/pokusaji/' . $open['id']);
             }
-            // Vrijeme starog pokušaja je isteklo: zaključaj ga bez bodova.
             Attempt::finish((int) $open['id'], Question::approvedForQuiz((int) $quiz['id']), [], $limit, true);
-            // Kod kviza s jednim pokušajem taj se pokušaj računa i novi se ne otvara.
             if ($singleAttempt) {
                 $this->back('warning', 'Vrijeme za vaš pokušaj je isteklo. ' . self::SINGLE_ATTEMPT_DONE,
                     '/pokusaji/' . $open['id'] . '/rezultat');
@@ -92,7 +86,6 @@ final class AttemptController extends Controller
         }
 
         $questions = Question::approvedForQuiz((int) $attempt['quiz_id']);
-        // Ispravnost odgovora nikad se ne šalje pregledniku prije predaje.
         foreach ($questions as &$q) {
             foreach ($q['answers'] as &$a) {
                 unset($a['is_correct']);
@@ -147,7 +140,6 @@ final class AttemptController extends Controller
         if ($attempt === null) {
             $this->notFound();
         }
-        // Rezultat vidi vlasnik pokušaja i administrator.
         if ((int) $attempt['user_id'] !== Auth::id() && !Auth::hasRole('admin')) {
             $this->forbidden();
         }
@@ -155,7 +147,6 @@ final class AttemptController extends Controller
             redirect('/pokusaji/' . $attempt['id']);
         }
 
-        // Prikazuju se pitanja koja su bila u pokušaju (i ako je kreator kasnije nešto promijenio).
         $answers = Attempt::answers((int) $attempt['id']);
         $questions = array_values(array_filter(
             Question::forQuiz((int) $attempt['quiz_id']),
@@ -171,7 +162,6 @@ final class AttemptController extends Controller
         ]);
     }
 
-    /** Pokušaj koji pripada prijavljenom korisniku (tuđi pokušaj je 403). */
     private function ownAttempt(string $rawId): array
     {
         Auth::requireLogin();

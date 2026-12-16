@@ -18,19 +18,12 @@ final class Quiz
         JOIN categories c ON c.id = q.category_id
         JOIN users u ON u.id = q.author_id';
 
-    /** Dopuštena sortiranja javnog popisa (ključ iz URL-a => ORDER BY). */
     public const SORTS = [
         'najnoviji' => 'q.published_at DESC, q.id DESC',
         'ocjena'    => 'avg_rating IS NULL, avg_rating DESC, rating_count DESC, q.id DESC',
         'popularni' => 'attempt_count DESC, q.published_at DESC, q.id DESC',
     ];
 
-    // ---------- javni dio (samo objavljeni kvizovi) ----------
-
-    /**
-     * Tko smije vidjeti objavljeni kviz: javni kviz svi, a kviz "samo za prijatelje" samo autor,
-     * prihvaćeni prijatelji autora i administrator. Isto pravilo u SQL-u (popisi) i u PHP-u (canView).
-     */
     private static function visibleSql(?array $viewer, array &$params): string
     {
         if ($viewer === null) {
@@ -46,7 +39,6 @@ final class Quiz
                         OR (fv.addressee_id = q.author_id AND fv.requester_id = :vis3))))";
     }
 
-    /** Smije li korisnik (null = neprijavljeni posjetitelj) vidjeti kviz s obzirom na opciju "samo za prijatelje". */
     public static function canView(array $quiz, ?array $viewer): bool
     {
         if (empty($quiz['friends_only'])) {
@@ -62,7 +54,6 @@ final class Quiz
         return $f !== null && $f['status'] === 'accepted';
     }
 
-    /** Svaka ključna riječ mora se pojaviti u naslovu, sažetku, ključnim riječima, sadržaju ili nazivu kategorije. */
     private static function publishedWhere(string $search, ?int $categoryId, ?array $viewer = null): array
     {
         $params = [];
@@ -79,7 +70,6 @@ final class Quiz
         return [implode(' AND ', $where), $params];
     }
 
-    /** $viewer = prijavljeni korisnik (null = samo javni kvizovi). */
     public static function countPublished(string $search, ?int $categoryId, ?array $viewer = null): int
     {
         [$where, $params] = self::publishedWhere($search, $categoryId, $viewer);
@@ -88,16 +78,12 @@ final class Quiz
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * @param list<int> $friendsFirst ID-jevi prijatelja: njihovi kvizovi idu na vrh; unutar obje skupine vrijedi odabrano sortiranje
-     */
     public static function searchPublished(string $search, ?int $categoryId, int $limit, int $offset, string $sort = 'najnoviji',
                                            array $friendsFirst = [], ?array $viewer = null): array
     {
         [$where, $params] = self::publishedWhere($search, $categoryId, $viewer);
-        $order = self::SORTS[$sort] ?? self::SORTS['najnoviji'];   // samo vrijednosti s popisa, nikad unos korisnika
+        $order = self::SORTS[$sort] ?? self::SORTS['najnoviji'];
         if ($friendsFirst !== []) {
-            // ID-jevi dolaze iz baze i pretvaraju se u cijele brojeve, pa ih je sigurno umetnuti u IN (...).
             $ids = implode(',', array_map('intval', $friendsFirst));
             $order = "(q.author_id IN ($ids)) DESC, $order";
         }
@@ -118,11 +104,6 @@ final class Quiz
         return self::searchPublished('', null, $limit, 0, 'najnoviji', [], $viewer);
     }
 
-    /**
-     * Kviz dana za zadani datum (Y-m-d). Prednost ima kviz koji je administrator postavio za taj datum (daily_quizzes).
-     * Ako ga nema, kviz se bira automatski među objavljenim i trenutno dostupnim kvizovima:
-     * redni broj dana % broj kvizova, pa se izbor mijenja u ponoć i redom prolazi kroz sve kvizove.
-     */
     public static function dailyFor(string $date): ?array
     {
         $pdo = Database::pdo();
@@ -130,7 +111,6 @@ final class Quiz
             AND (q.available_from IS NULL OR q.available_from <= NOW())
             AND (q.available_until IS NULL OR q.available_until > NOW())";
 
-        // Kviz koji je administrator postavio za taj dan (ako je i dalje objavljen i dostupan).
         $stmt = $pdo->prepare(self::CARD_SELECT . " WHERE $available AND q.id = (SELECT quiz_id FROM daily_quizzes WHERE day = :d)");
         $stmt->execute(['d' => $date]);
         $manual = $stmt->fetch();
@@ -149,7 +129,6 @@ final class Quiz
         return $auto ? $auto + ['daily_auto' => true] : null;
     }
 
-    /** Detalj kviza (bilo kojeg statusa; provjeru statusa i ovlasti radi kontroler). */
     public static function findDetail(int $id): ?array
     {
         $stmt = Database::pdo()->prepare(
@@ -164,8 +143,6 @@ final class Quiz
         return $stmt->fetch() ?: null;
     }
 
-    // ---------- CMS ----------
-
     public static function find(int $id): ?array
     {
         $stmt = Database::pdo()->prepare('SELECT * FROM quizzes WHERE id = :id');
@@ -173,13 +150,8 @@ final class Quiz
         return $stmt->fetch() ?: null;
     }
 
-    /** Statusi po kojima se može filtrirati popis u CMS-u. */
     public const STATUSES = ['draft', 'published', 'withdrawn'];
 
-    /**
-     * Uvjet za popis u CMS-u: kreator vidi samo svoje kvizove ($authorId), administrator sve (null).
-     * Pretraga: svaka riječ u naslovu, sažetku, ključnim riječima, kategoriji ili imenu autora; filtar po statusu.
-     */
     private static function managementWhere(?int $authorId, string $search, ?string $status): array
     {
         $where = [];
@@ -234,7 +206,6 @@ final class Quiz
         return $stmt->fetchAll();
     }
 
-    /** @param array<string,mixed> $d title, category_id, summary, content, keywords, image_path, available_from, available_until, time_limit_seconds */
     public static function create(int $authorId, array $d): int
     {
         $pdo = Database::pdo();
@@ -271,9 +242,7 @@ final class Quiz
             'available_from'     => $d['available_from'],
             'available_until'    => $d['available_until'],
             'time_limit_seconds' => $d['time_limit_seconds'],
-            // Neobavezno: kviz se može riješiti samo jednom (zadano isključeno, npr. kod stvaranja preko API-ja).
             'single_attempt'     => empty($d['single_attempt']) ? 0 : 1,
-            // Neobavezno: kviz vide samo autor, njegovi prijatelji i administrator (zadano: svi).
             'friends_only'       => empty($d['friends_only']) ? 0 : 1,
         ];
     }

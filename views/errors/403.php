@@ -1,5 +1,4 @@
 <?php
-// $roles je postavljen kad stranica traži određenu ulogu (Auth::requireRole); inače je riječ o tuđem sadržaju.
 $roles = $roles ?? [];
 $who = match (true) {
     $roles === ['admin']                => 'samo administratorima',

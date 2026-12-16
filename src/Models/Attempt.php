@@ -7,10 +7,8 @@ use App\Core\Database;
 use PDO;
 use Throwable;
 
-/** Pokušaji rješavanja kviza, bodovanje i rang lista. */
 final class Attempt
 {
-    /** Dodatno vrijeme (sekunde) za kašnjenje mreže pri predaji kviza s vremenskim ograničenjem. */
     public const GRACE_SECONDS = 10;
 
     public static function find(int $id): ?array
@@ -24,7 +22,6 @@ final class Attempt
         return $stmt->fetch() ?: null;
     }
 
-    /** Nezavršeni pokušaj korisnika za kviz (za nastavak rješavanja). */
     public static function findUnfinished(int $quizId, int $userId): ?array
     {
         $stmt = Database::pdo()->prepare(
@@ -43,7 +40,6 @@ final class Attempt
         return (int) $pdo->lastInsertId();
     }
 
-    /** Broj sekundi od početka pokušaja (računa baza, da vrijeme ne ovisi o pregledniku). */
     public static function elapsedSeconds(int $attemptId): int
     {
         $stmt = Database::pdo()->prepare('SELECT TIMESTAMPDIFF(SECOND, started_at, NOW()) FROM quiz_attempts WHERE id = :id');
@@ -51,21 +47,11 @@ final class Attempt
         return max(0, (int) $stmt->fetchColumn());
     }
 
-    /**
-     * Ocjenjuje predane odgovore i zaključava pokušaj.
-     * Sve se sprema u jednoj transakciji: ili su spremljeni svi odgovori i rezultat, ili ništa.
-     *
-     * @param list<array> $questions odobrena pitanja s odgovorima (Question::forQuiz)
-     * @param array<int, mixed> $submitted question_id => string (id odgovora / tekst) ili list<string> (više id-ova)
-     * @param bool $expired ako je vrijeme isteklo, odgovori se ne priznaju
-     * @return bool false ako je pokušaj već bio završen (npr. dvostruka predaja)
-     */
     public static function finish(int $attemptId, array $questions, array $submitted, int $timeTaken, bool $expired): bool
     {
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
-            // Zaključaj redak da dvije istovremene predaje ne upišu rezultat dvaput.
             $stmt = $pdo->prepare('SELECT finished_at FROM quiz_attempts WHERE id = :id FOR UPDATE');
             $stmt->execute(['id' => $attemptId]);
             if ($stmt->fetchColumn() !== null) {
@@ -99,9 +85,6 @@ final class Attempt
         }
     }
 
-    /**
-     * @return array{0: ?string, 1: bool} [spremljeni odgovor kao JSON, je li točno]
-     */
     public static function grade(array $question, mixed $raw): array
     {
         $correctIds = [];
@@ -126,7 +109,7 @@ final class Attempt
             case 'single_choice':
                 $id = is_string($raw) && ctype_digit($raw) ? (int) $raw : 0;
                 if (!in_array($id, $validIds, true)) {
-                    return [null, false];   // nije odgovoreno ili je poslan id tuđeg odgovora
+                    return [null, false];
                 }
                 return [json_encode(['ids' => [$id]]), in_array($id, $correctIds, true)];
 
@@ -149,13 +132,11 @@ final class Attempt
         return [null, false];
     }
 
-    /** Usporedba bez razlike velikih/malih slova i suvišnih razmaka. */
     private static function normalize(string $s): string
     {
         return mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($s)), 'UTF-8');
     }
 
-    /** Predani odgovori pokušaja, po question_id. */
     public static function answers(int $attemptId): array
     {
         $stmt = Database::pdo()->prepare('SELECT question_id, given_answer, is_correct FROM attempt_answers WHERE attempt_id = :id');
@@ -168,10 +149,6 @@ final class Attempt
         return $out;
     }
 
-    /**
-     * Rang lista: najbolji završeni pokušaj svakog korisnika
-     * (veća točnost, pa kraće vrijeme, pa raniji pokušaj).
-     */
     public static function leaderboard(int $quizId, int $limit = 10): array
     {
         $stmt = Database::pdo()->prepare(
@@ -192,7 +169,6 @@ final class Attempt
         return $stmt->fetchAll();
     }
 
-    /** Najbolji završeni pokušaj korisnika za kviz ili null (za ocjenjivanje i kviz s jednim pokušajem). */
     public static function bestForUser(int $quizId, int $userId): ?array
     {
         $stmt = Database::pdo()->prepare(

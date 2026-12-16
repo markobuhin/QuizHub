@@ -9,7 +9,6 @@ use App\Models\Attempt;
 use App\Models\Quiz;
 use App\Models\Rating;
 
-/** Ocjenjivanje i komentiranje kvizova. Ocijeniti smije samo korisnik koji je kviz riješio. */
 final class RatingController extends Controller
 {
     public const COMMENT_MAX = 1000;
@@ -42,7 +41,6 @@ final class RatingController extends Controller
         $this->back('success', $existing ? 'Ocjena je izmijenjena.' : 'Hvala na ocjeni!', $back);
     }
 
-    /** Vlastitu ocjenu briše korisnik, a bilo koju administrator (moderiranje komentara). */
     public function destroy(string $id): void
     {
         Auth::requireLogin();

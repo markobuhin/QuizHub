@@ -6,10 +6,8 @@ namespace App\Models;
 use App\Core\Database;
 use PDO;
 
-/** Ocjene (1–5) i komentari kvizova. Jedan zapis po korisniku i kvizu. */
 final class Rating
 {
-    /** @return array{avg:float|null, count:int} */
     public static function summary(int $quizId): array
     {
         $stmt = Database::pdo()->prepare('SELECT AVG(rating) AS avg, COUNT(*) AS cnt FROM quiz_ratings WHERE quiz_id = :q');
@@ -45,7 +43,6 @@ final class Rating
         return $stmt->fetch() ?: null;
     }
 
-    /** Nova ocjena ili izmjena postojeće (jedinstveni ključ quiz_id + user_id). */
     public static function save(int $quizId, int $userId, int $rating, ?string $comment): void
     {
         Database::pdo()->prepare(

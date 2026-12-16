@@ -1,4 +1,3 @@
-<?php /** @var array $quiz @var array $form @var array $errors @var ?array $categories */ ?>
 <p><a href="<?= e(url('/upravljanje/kvizovi/' . $quiz['id'] . '/uredi')) ?>">&larr; Natrag na kviz</a></p>
 <h1>Uvoz pitanja: <?= e($quiz['title']) ?></h1>
 

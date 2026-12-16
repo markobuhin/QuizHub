@@ -126,6 +126,16 @@ Ovlasti se provjeravaju na poslužitelju za svaku radnju i za svaki zapis. Kreat
 - uvoz pitanja uz vremensko ograničenje, cache, obradu pogrešaka i testni način za demonstraciju kvara
 - dokumentacija: [docs/VANJSKI-SERVIS.md](docs/VANJSKI-SERVIS.md)
 
+## Snimke zaslona
+
+| Početna | Detalj kviza | Rješavanje |
+|---|---|---|
+| ![Početna](docs/snimke/1-pocetna.png) | ![Detalj kviza](docs/snimke/2-detalj-kviza.png) | ![Rješavanje](docs/snimke/3-rjesavanje.png) |
+
+| CMS – moji kvizovi | Administracija – statistika | Swagger UI |
+|---|---|---|
+| ![Moji kvizovi](docs/snimke/4-moji-kvizovi.png) | ![Statistika](docs/snimke/5-admin-statistika.png) | ![Swagger](docs/snimke/6-swagger.png) |
+
 ## Struktura
 
 ```

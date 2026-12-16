@@ -11,7 +11,6 @@ use App\Services\Notifier;
 
 final class CreatorRequestController extends Controller
 {
-    /** Registrirani korisnik traži ulogu kreatora. */
     public function store(): void
     {
         Auth::requireLogin();
@@ -45,7 +44,6 @@ final class CreatorRequestController extends Controller
         if ($userId === null) {
             $this->back('warning', 'Zahtjev je već obrađen.', '/admin/zahtjevi');
         }
-        // Korisnik dobiva obavijest o odluci, a kod odobrenja i svi njegovi prijatelji.
         $decision === 'approve' ? Notifier::becameCreator($userId) : Notifier::creatorRejected($userId);
         $this->back('success', $decision === 'approve' ? 'Zahtjev je odobren: korisnik sada ima ulogu kreatora.' : 'Zahtjev je odbijen.', '/admin/zahtjevi');
     }

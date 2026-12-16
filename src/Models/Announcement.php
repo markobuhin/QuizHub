@@ -6,7 +6,6 @@ namespace App\Models;
 use App\Core\Database;
 use PDO;
 
-/** Obavijesti (modul vijesti): objavljuje ih administrator, javno su vidljive samo objavljene. */
 final class Announcement
 {
     private const SELECT = 'SELECT a.*, u.username AS author, q.title AS quiz_title, q.status AS quiz_status,
@@ -16,11 +15,6 @@ final class Announcement
         LEFT JOIN quizzes q ON q.id = a.quiz_id
         LEFT JOIN categories c ON c.id = a.category_id';
 
-    /**
-     * WHERE za javni popis: samo objavljene, pretraga po naslovu, sadržaju ili kategoriji (svaka riječ mora postojati)
-     * i filtar po kategoriji.
-     * @return array{0:string,1:array<string,int|string>}
-     */
     private static function publishedWhere(string $search, ?int $categoryId): array
     {
         $where = ["a.status = 'published'"];
@@ -110,7 +104,6 @@ final class Announcement
     {
         Database::pdo()->prepare('DELETE FROM announcements WHERE id = :id')->execute(['id' => $id]);
     }
-    /** Objavljene obavijesti koje korisnik još nije vidio (za karticu "Novosti" u prozorčiću sa zvoncem). */
     public static function unseenFor(int $userId, int $limit): array
     {
         $stmt = Database::pdo()->prepare(
@@ -134,7 +127,6 @@ final class Announcement
         return (int) $stmt->fetchColumn();
     }
 
-    /** Označi obavijest viđenom (otvaranje ili ✕ u prozorčiću). Ponovno označavanje ne radi ništa. */
     public static function markSeen(int $userId, int $announcementId): void
     {
         Database::pdo()->prepare('INSERT IGNORE INTO announcement_reads (user_id, announcement_id) VALUES (:u, :a)')

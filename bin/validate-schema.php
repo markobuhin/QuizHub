@@ -1,13 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Demonstracija provjere JSON Scheme (pokreće se iz naredbenog retka):
- *   php bin/validate-schema.php docs/schemas/quiz-create.schema.json docs/examples/quiz-valid.json
- *   php bin/validate-schema.php docs/schemas/quiz-create.schema.json docs/examples/quiz-invalid.json
- * Koristi istu klasu (App\Core\JsonSchema) kojom API provjerava zahtjeve.
- */
-
 if (PHP_SAPI !== 'cli') {
     exit('Samo za naredbeni redak.');
 }

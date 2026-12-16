@@ -1,4 +1,3 @@
-// Prikazuje polja prema vrsti pitanja (ponuđeni odgovori ili nadopunjavanje).
 document.addEventListener('DOMContentLoaded', function () {
     var select = document.getElementById('type');
     var choice = document.getElementById('choice-block');

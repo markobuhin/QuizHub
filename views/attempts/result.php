@@ -1,4 +1,3 @@
-<?php /** @var array $attempt @var array $questions @var array $answers @var array $leaderboard */ ?>
 <h1>Rezultat: <?= e($attempt['quiz_title']) ?></h1>
 
 <section class="card result-summary">

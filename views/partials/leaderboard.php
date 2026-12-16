@@ -1,4 +1,3 @@
-<?php /** @var array $leaderboard */ ?>
 <section class="card">
     <h2>Rang lista</h2>
     <?php if ($leaderboard === []): ?>

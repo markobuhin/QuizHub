@@ -7,14 +7,11 @@ use App\Models\User;
 
 final class Auth
 {
-    // Hash nepostojeće lozinke: koristi se da prijava s nepoznatim e-mailom traje jednako dugo
-    // kao prijava s poznatim (sprječava otkrivanje koji e-mailovi postoje).
     private const DUMMY_HASH = '$2y$10$DyQ8bsMxvqJs09x2iXEbm.rp9//5f2VrN04evr/Uqy6/puVk12Yhe';
 
     private static ?array $user = null;
     private static bool $loaded = false;
 
-    /** @return string 'ok' | 'invalid' | 'inactive' */
     public static function attempt(string $email, string $password): string
     {
         $user = User::findByEmail($email);
@@ -35,7 +32,7 @@ final class Auth
 
     public static function login(int $userId): void
     {
-        session_regenerate_id(true); // zaštita od session fixationa
+        session_regenerate_id(true);
         unset($_SESSION['_csrf']);
         $_SESSION['user_id'] = $userId;
         self::$loaded = false;
@@ -49,10 +46,6 @@ final class Auth
         self::$loaded = true;
     }
 
-    /**
-     * Trenutni korisnik. Učitava se iz baze pri SVAKOM zahtjevu, pa deaktivirani račun
-     * (ili promijenjena uloga) odmah vrijedi i za već otvorene sesije.
-     */
     public static function user(): ?array
     {
         if (self::$loaded) {
@@ -100,13 +93,12 @@ final class Auth
         }
     }
 
-    /** Provjera ovlasti na backendu (skrivanje gumba u sučelju nije zaštita). */
     public static function requireRole(string ...$roles): void
     {
         self::requireLogin();
         if (!self::hasRole(...$roles)) {
             http_response_code(403);
-            View::render('errors/403', ['roles' => $roles]);   // stranica kaže kome je dostupna
+            View::render('errors/403', ['roles' => $roles]);
             exit;
         }
     }

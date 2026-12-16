@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/** Minimalni čitač .env datoteke (KEY=VALUE, # komentari). */
 final class Env
 {
     private static array $values = [];

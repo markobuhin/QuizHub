@@ -1,11 +1,4 @@
 <?php
-/**
- * @var array $quiz
- * @var array $ratingSummary  ['avg' => float|null, 'count' => int]
- * @var array $ratings
- * @var array|null $myRating
- * @var bool $canRate
- */
 use App\Core\Auth;
 
 $stars = static fn (int $n): string => str_repeat('★', $n) . str_repeat('☆', 5 - $n);

@@ -6,15 +6,8 @@ namespace App\Core;
 use JsonException;
 use RuntimeException;
 
-/**
- * Provjera podataka prema JSON Schemi (draft 2020-12, podskup ključnih riječi).
- * Podržano: type, required, properties, additionalProperties (false), minProperties,
- * minLength, maxLength, pattern, minimum, maximum, enum.
- * Vlastita implementacija kako projekt ne bi ovisio o vanjskim bibliotekama.
- */
 final class JsonSchema
 {
-    /** @var array<string,string> putanja polja => poruka */
     private array $errors = [];
 
     public function __construct(private readonly array $schema)
@@ -31,7 +24,6 @@ final class JsonSchema
         return new self($schema);
     }
 
-    /** @return array<string,string> prazno ako su podaci valjani */
     public function validate(mixed $data): array
     {
         $this->errors = [];
@@ -47,7 +39,7 @@ final class JsonSchema
             $types = (array) $s['type'];
             if (!$this->matchesAnyType($value, $types)) {
                 $this->fail($path, "$label mora biti tipa: " . implode(' ili ', $types) . '.');
-                return;   // ostale provjere nemaju smisla za krivi tip
+                return;
             }
         }
 

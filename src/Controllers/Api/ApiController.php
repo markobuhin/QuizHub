@@ -8,18 +8,12 @@ use App\Core\JsonSchema;
 use App\Models\ApiToken;
 use JsonException;
 
-/**
- * Zajednička logika vlastitog REST API-ja.
- * Autentifikacija: zaglavlje "Authorization: Bearer <token>" (token se izrađuje na stranici profila).
- * API ne koristi kolačiće sesije za ovlasti, pa CSRF zaštita ovdje nije potrebna.
- */
 abstract class ApiController
 {
     private const MAX_BODY_BYTES = 1_000_000;
     private ?array $apiUser = null;
     private bool $userLoaded = false;
 
-    /** Korisnik iz tokena ili null (bez tokena). Neispravan token je uvijek 401. */
     protected function optionalUser(): ?array
     {
         if ($this->userLoaded) {
@@ -52,7 +46,6 @@ abstract class ApiController
 
     private function bearerToken(): ?string
     {
-        // Apache s mod_php ponekad ne prosljeđuje Authorization u $_SERVER, pa postoji i rezervna provjera.
         $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
         if ($header === '' && function_exists('apache_request_headers')) {
             foreach (apache_request_headers() as $name => $value) {
@@ -67,7 +60,6 @@ abstract class ApiController
         return null;
     }
 
-    /** Čita JSON tijelo zahtjeva i provjerava ga prema JSON Schemi iz docs/schemas. */
     protected function jsonBody(string $schemaFile): array
     {
         $type = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
@@ -99,7 +91,6 @@ abstract class ApiController
         return (int) $raw;
     }
 
-    /** Cijeli broj iz query stringa u zadanom rasponu; neispravna vrijednost je 400. */
     protected function queryInt(string $key, int $default, int $min, int $max): int
     {
         $raw = $_GET[$key] ?? null;

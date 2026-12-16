@@ -1,7 +1,4 @@
 <?php
-/**
- * @var array $totals @var array $perDay @var array $byCategory @var array $byRole @var array $ratings @var array $top
- */
 use App\Core\View;
 
 $num = static fn ($v, int $dec = 1): string => $v === null ? '–' : number_format((float) $v, $dec, ',', '.');

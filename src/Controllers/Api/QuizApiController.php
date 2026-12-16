@@ -11,13 +11,8 @@ use App\Models\Category;
 use App\Models\Question;
 use App\Models\Quiz;
 
-/**
- * /api/v1/kvizovi
- * Javno: samo objavljeni kvizovi. Izmjene: kreator (svoji kvizovi) i administrator (svi).
- */
 final class QuizApiController extends ApiController
 {
-    /** GET /api/v1/kvizovi?page=1&per_page=10&kategorija=2&q=rim */
     public function index(): void
     {
         $perPage = $this->queryInt('per_page', 10, 1, 50);
@@ -31,7 +26,6 @@ final class QuizApiController extends ApiController
                 ['sort' => 'Dopuštene vrijednosti: ' . implode(', ', array_keys(Quiz::SORTS)) . '.']);
         }
 
-        // Kvizovi "samo za prijatelje" vide se samo s tokenom autora, njegova prijatelja ili administratora.
         $viewer = $this->optionalUser();
         $total = Quiz::countPublished($search, $categoryId, $viewer);
         $pages = max(1, (int) ceil($total / $perPage));
@@ -42,14 +36,12 @@ final class QuizApiController extends ApiController
         ]);
     }
 
-    /** GET /api/v1/kvizovi/{id} — neobjavljeni kviz vidi samo autor/administrator s tokenom. */
     public function show(string $id): void
     {
         $quiz = $this->visibleQuiz($id);
         ApiResponse::ok($this->detail($quiz));
     }
 
-    /** GET /api/v1/kvizovi/{id}/rang-lista */
     public function leaderboard(string $id): void
     {
         $quiz = $this->visibleQuiz($id);
@@ -67,7 +59,6 @@ final class QuizApiController extends ApiController
         ApiResponse::ok($rows);
     }
 
-    /** POST /api/v1/kvizovi — novi kviz (uvijek nacrt). */
     public function store(): void
     {
         $user = $this->requireUser('creator', 'admin');
@@ -88,7 +79,6 @@ final class QuizApiController extends ApiController
         ApiResponse::ok($this->detail(Quiz::findDetail($id)), 201, null, ['Location' => url('/api/v1/kvizovi/' . $id)]);
     }
 
-    /** PATCH /api/v1/kvizovi/{id} — djelomična izmjena, uključujući status. */
     public function update(string $id): void
     {
         $quiz = $this->ownedQuiz($id);
@@ -115,21 +105,20 @@ final class QuizApiController extends ApiController
             'available_from'     => $quiz['available_from'],
             'available_until'    => $quiz['available_until'],
             'time_limit_seconds' => array_key_exists('time_limit_seconds', $in) ? $in['time_limit_seconds'] : $quiz['time_limit_seconds'],
-            'single_attempt'     => (int) $quiz['single_attempt'],   // mijenja se samo u CMS-u, PATCH ga zadržava
-            'friends_only'       => (int) $quiz['friends_only'],     // isto
+            'single_attempt'     => (int) $quiz['single_attempt'],
+            'friends_only'       => (int) $quiz['friends_only'],
         ];
         Quiz::update((int) $quiz['id'], $data);
         if (isset($in['status']) && $in['status'] !== $quiz['status']) {
             Quiz::setStatus((int) $quiz['id'], $in['status']);
             if ($in['status'] === 'published' && $quiz['published_at'] === null) {
                 \App\Services\Notifier::quizPublished(['title' => $data['title']] + $quiz);
-                \App\Services\QuizAnnouncement::onFirstPublish((int) $quiz['id'], $this->requireUser());   // samo admin
+                \App\Services\QuizAnnouncement::onFirstPublish((int) $quiz['id'], $this->requireUser());
             }
         }
         ApiResponse::ok($this->detail(Quiz::findDetail((int) $quiz['id'])));
     }
 
-    /** DELETE /api/v1/kvizovi/{id} — 204 bez tijela. */
     public function destroy(string $id): void
     {
         $quiz = $this->ownedQuiz($id);
@@ -138,9 +127,6 @@ final class QuizApiController extends ApiController
         ApiResponse::noContent();
     }
 
-    // ---------- pomoćne metode ----------
-
-    /** Objavljeni kviz, ili neobjavljeni ako ga traži autor/administrator. Inače 404 (ne otkrivamo da postoji). */
     private function visibleQuiz(string $rawId): array
     {
         $quiz = Quiz::findDetail($this->id($rawId));
@@ -153,13 +139,12 @@ final class QuizApiController extends ApiController
                 ApiResponse::error(404, 'Kviz ne postoji.');
             }
         }
-        if (!Quiz::canView($quiz, $this->optionalUser())) {   // kviz samo za prijatelje autora
+        if (!Quiz::canView($quiz, $this->optionalUser())) {
             ApiResponse::error(404, 'Kviz ne postoji.');
         }
         return $quiz;
     }
 
-    /** Kviz koji token smije mijenjati: 401 bez tokena, 404 ako ne postoji, 403 ako je tuđi. */
     private function ownedQuiz(string $rawId): array
     {
         $user = $this->requireUser('creator', 'admin');
@@ -202,7 +187,6 @@ final class QuizApiController extends ApiController
 
     private ?int $dailyId = null;
 
-    /** ID današnjeg kviza dana (ručno postavljen ili automatski izabran), dohvaća se jednom po zahtjevu. */
     private function dailyId(): int
     {
         return $this->dailyId ??= (int) (Quiz::dailyFor(date('Y-m-d'))['id'] ?? 0);
@@ -234,7 +218,6 @@ final class QuizApiController extends ApiController
             'id'      => (int) $x['id'],
             'type'    => $x['type'],
             'text'    => $x['question_text'],
-            // Točni odgovori se nikad ne šalju; za nadopunjavanje se ne šalju ni ponuđeni odgovori.
             'options' => $x['type'] === 'fill_in' ? [] : array_map(
                 static fn (array $a): array => ['id' => (int) $a['id'], 'text' => $a['answer_text']],
                 $x['answers']

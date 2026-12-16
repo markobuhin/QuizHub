@@ -1,4 +1,3 @@
-// Rich text editor (Quill). Ako se biblioteka ne učita, ostaje obična textarea (stranica i dalje radi).
 document.addEventListener('DOMContentLoaded', function () {
     var textarea = document.getElementById('content');
     if (!textarea || typeof Quill === 'undefined') {
@@ -6,7 +5,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     var holder = document.createElement('div');
     holder.className = 'editor-holder';
-    holder.innerHTML = textarea.value;           // vrijednost je već sanitizirana na poslužitelju
+    holder.innerHTML = textarea.value;
     textarea.parentNode.insertBefore(holder, textarea);
     textarea.style.display = 'none';
 
@@ -16,6 +15,6 @@ document.addEventListener('DOMContentLoaded', function () {
                              [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'link'], ['clean']] }
     });
     textarea.form.addEventListener('submit', function () {
-        textarea.value = quill.root.innerHTML;   // poslužitelj ponovno sanitizira
+        textarea.value = quill.root.innerHTML;
     });
 });

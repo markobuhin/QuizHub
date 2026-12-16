@@ -5,14 +5,12 @@ namespace App\Core;
 
 use finfo;
 
-/** Siguran prijenos slike: provjera stvarnog tipa i veličine, nasumično ime datoteke. */
 final class ImageUpload
 {
     private const MAX_BYTES = 2 * 1024 * 1024;
     private const TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
     private const DIR = 'uploads/quizzes';
 
-    /** @return array{path:?string,error:?string} path je null ako datoteka nije odabrana */
     public static function store(string $field): array
     {
         $file = $_FILES[$field] ?? null;
@@ -27,7 +25,7 @@ final class ImageUpload
             return self::fail('Prijenos slike nije uspio. Pokušajte ponovno.');
         }
 
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);   // pravi tip, ne onaj koji kaže preglednik
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         if (!isset(self::TYPES[$mime])) {
             return self::fail('Dopuštene su samo JPG, PNG i WebP slike.');
         }

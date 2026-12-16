@@ -1,18 +1,13 @@
 <?php
-/**
- * Prozorčić sa zvoncem u zaglavlju: osobne obavijesti ("Za mene") i zadnje javne obavijesti ("Novosti").
- * Bez JavaScripta <details> se i dalje otvara, a obje kartice su prikazane jedna ispod druge.
- * @var array $currentUser
- */
 use App\Models\Announcement;
 use App\Models\Notification;
 
-\App\Services\DailyAnnouncement::sync();   // novost "Kviz dana" za danas (stara se briše)
+\App\Services\DailyAnnouncement::sync();
 $userId    = (int) $currentUser['id'];
 $unread    = Notification::unreadCount($userId);
 $personal  = Notification::forUser($userId, 20, 0);
 $total     = Notification::countForUser($userId);
-$news      = Announcement::unseenFor($userId, 10);   // samo još neviđene; pročitane ostaju na /obavijesti
+$news      = Announcement::unseenFor($userId, 10);
 $newsCount = Announcement::countUnseen($userId);
 $back      = current_path();
 ?>

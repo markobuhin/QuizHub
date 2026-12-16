@@ -1,5 +1,3 @@
-// Obrazac "Novi kviz": dodavanje i uklanjanje blokova pitanja te prikaz polja prema vrsti pitanja.
-// Bez JavaScripta obrazac i dalje radi (jedno pitanje), a poslužitelj provjerava sve unose.
 document.addEventListener('DOMContentLoaded', function () {
     var section = document.querySelector('[data-new-questions]');
     if (!section) {
@@ -9,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var template = section.querySelector('[data-question-template]');
     var addButton = section.querySelector('[data-add-question]');
     var max = parseInt(section.getAttribute('data-max'), 10) || 30;
-    var next = list.querySelectorAll('[data-question]').length;   // indeks za sljedeći novi blok
+    var next = list.querySelectorAll('[data-question]').length;
 
     function setup(block) {
         var type = block.querySelector('[data-question-type]');

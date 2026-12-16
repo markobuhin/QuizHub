@@ -3,13 +3,11 @@ declare(strict_types=1);
 
 use App\Core\Csrf;
 
-/** Escapiranje izlaza (zastita od XSS-a). Koristiti za SVE korisnicke podatke u HTML-u. */
 function e(?string $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** Dohvat konfiguracije "točka-notacijom": config('db.host') */
 function config(string $key, mixed $default = null): mixed
 {
     static $cfg = null;
@@ -25,7 +23,6 @@ function config(string $key, mixed $default = null): mixed
     return $value;
 }
 
-/** Mapa u kojoj je public/index.php (npr. "/kviz/public" ili "" na virtual hostu). */
 function base_path(): string
 {
     $dir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
@@ -40,20 +37,17 @@ function url(string $path = '/'): string
 function asset(string $path): string
 {
     $path = ltrim($path, '/');
-    // ?v=vrijeme izmjene: preglednik povuče novu verziju čim se datoteka promijeni
     $file = dirname(__DIR__) . '/public/assets/' . $path;
     $version = is_file($file) ? '?v=' . filemtime($file) : '';
     return url('assets/' . $path) . $version;
 }
 
-/** Putanja trenutne stranice unutar aplikacije, npr. "/kvizovi/3" (bez /QuizHub/public i bez query stringa). */
 function current_path(): string
 {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     return '/' . trim(substr($path, strlen(base_path())), '/');
 }
 
-/** Je li $path trenutna stranica (ili njezin roditelj), za označavanje aktivne stavke izbornika. */
 function is_current(string $path): bool
 {
     $current = current_path();
@@ -63,7 +57,6 @@ function is_current(string $path): bool
     return $current === $path || str_starts_with($current, rtrim($path, '/') . '/');
 }
 
-/** Atributi za poveznicu u izborniku: aktivna dobiva aria-current, a CSS je po tome ističe. */
 function nav_attr(string $path): string
 {
     return is_current($path) ? ' aria-current="page"' : '';
@@ -80,7 +73,6 @@ function csrf_field(): string
     return '<input type="hidden" name="_csrf" value="' . e(Csrf::token()) . '">';
 }
 
-/** Vrijednost iz POST-a kao string (polja tipa array se ignoriraju). */
 function post(string $key, bool $trim = true): string
 {
     $value = $_POST[$key] ?? '';
@@ -90,14 +82,12 @@ function post(string $key, bool $trim = true): string
     return $trim ? trim($value) : $value;
 }
 
-/** Vrijednost iz query stringa kao string. */
 function get(string $key): string
 {
     $value = $_GET[$key] ?? '';
     return is_string($value) ? trim($value) : '';
 }
 
-/** Polje iz POST-a (npr. answers[]) kao niz stringova. */
 function post_array(string $key): array
 {
     $value = $_POST[$key] ?? [];
@@ -113,7 +103,6 @@ function fmt_date(?string $date, string $format = 'd.m.Y.'): string
     return $ts ? date($format, $ts) : '';
 }
 
-/** Relativno vrijeme za kratke prikaze: "upravo", "prije 5 min", "prije 3 h", "jučer", "prije 4 dana", inače datum. */
 function time_ago(?string $date): string
 {
     $ts = $date ? strtotime($date) : false;
@@ -137,10 +126,6 @@ function time_ago(?string $date): string
     return $days < 7 ? "prije $days dana" : date('d.m.Y.', $ts);
 }
 
-/**
- * Riječi iz tražilice kao uzorci za SQL LIKE, npr. "rim carstvo" => ['%rim%', '%carstvo%'].
- * Najviše 5 riječi; znakovi % i _ iz upita traže se doslovno.
- */
 function like_patterns(string $search): array
 {
     $words = preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -158,7 +143,6 @@ function slugify(string $text): string
     return $text !== '' ? $text : 'kategorija';
 }
 
-/** URL trenutne stranice s promijenjenim brojem stranice (zadržava pretragu i filtre). */
 function page_url(int $page): string
 {
     $query = $_GET;
@@ -181,7 +165,6 @@ function question_type_label(string $type): string
     ][$type] ?? $type;
 }
 
-/** 75 -> "1 min 15 s" */
 function fmt_duration(int $seconds): string
 {
     $m = intdiv($seconds, 60);
@@ -189,7 +172,6 @@ function fmt_duration(int $seconds): string
     return $m > 0 ? sprintf('%d min %d s', $m, $s) : sprintf('%d s', $s);
 }
 
-/** Puni URL (shema + host) za API odgovore. */
 function absolute_url(string $path): string
 {
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
@@ -197,7 +179,6 @@ function absolute_url(string $path): string
     return $scheme . '://' . $host . url($path);
 }
 
-/** "2026-12-10 14:00:00" -> "2026-12-10T14:00:00+01:00" (ISO 8601) ili null. */
 function iso_date(?string $value): ?string
 {
     $ts = $value ? strtotime($value) : false;

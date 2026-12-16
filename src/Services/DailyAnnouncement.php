@@ -8,17 +8,6 @@ use App\Models\Quiz;
 use App\Models\User;
 use Throwable;
 
-/**
- * Automatska novost "Kviz dana".
- *
- * U tablici announcements uvijek postoji najviše jedna takva novost (stupac daily_day = datum).
- * Kad se promijeni dan ili administrator promijeni današnji kviz dana, stara se briše
- * (zajedno s oznakama "pročitano" u announcement_reads, ON DELETE CASCADE) i nastaje nova,
- * pa se korisnicima ponovno pojavljuje kao nepročitana u zvoncu.
- *
- * Nema crona: sync() se poziva pri prikazu stranica (zvonce, Novosti, početna) i nakon
- * promjene rasporeda u administraciji. Kad je sve ažurno, to je jedan SELECT.
- */
 final class DailyAnnouncement
 {
     public static function sync(): void
@@ -39,10 +28,9 @@ final class DailyAnnouncement
                 }
             }
             if ($current !== null && count($rows) === 1) {
-                return;   // sve je ažurno
+                return;
             }
 
-            // Makni zastarjele (jučerašnje ili s promijenjenim kvizom).
             $pdo->prepare('DELETE FROM announcements WHERE daily_day IS NOT NULL AND id <> :keep')
                 ->execute(['keep' => $current['id'] ?? 0]);
 
@@ -51,10 +39,9 @@ final class DailyAnnouncement
             }
             $authorId = self::authorId($today);
             if ($authorId === null) {
-                return;   // nema aktivnog administratora kao autora
+                return;
             }
             $text = self::text($daily, $today);
-            // INSERT IGNORE: ako dva zahtjeva istodobno stignu ovdje, UNIQUE(daily_day) propušta samo jedan.
             $pdo->prepare(
                 "INSERT IGNORE INTO announcements (author_id, quiz_id, category_id, title, content, status, published_at, daily_day)
                  VALUES (:a, :q, :c, :t, :body, 'published', NOW(), :d)"
@@ -63,16 +50,10 @@ final class DailyAnnouncement
                 't' => $text['title'], 'body' => $text['content'], 'd' => $today,
             ]);
         } catch (Throwable $e) {
-            // Novost je dodatak: greška ovdje ne smije srušiti stranicu.
             error_log('DailyAnnouncement::sync: ' . $e->getMessage());
         }
     }
 
-    /**
-     * Naslov i sadržaj novosti (čista funkcija, pokrivena testom).
-     * @param array{title:string, summary?:string, category?:string} $quiz
-     * @return array{title:string, content:string}
-     */
     public static function text(array $quiz, string $day): array
     {
         $date = date('d.m.Y.', (int) strtotime($day));
@@ -83,7 +64,6 @@ final class DailyAnnouncement
         ];
     }
 
-    /** Autor: administrator koji je postavio današnji kviz, inače prvi aktivni administrator. */
     private static function authorId(string $day): ?int
     {
         $stmt = Database::pdo()->prepare(

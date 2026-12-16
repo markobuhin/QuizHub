@@ -29,10 +29,6 @@ final class CreatorRequest
         )->fetchAll();
     }
 
-    /**
-     * Odluka administratora. Zahtjev i promjena uloge su jedna transakcija:
-     * ili se dogodi oboje ili ništa. Vraća ID korisnika ili null ako je zahtjev već obrađen.
-     */
     public static function decide(int $id, bool $approve): ?int
     {
         $pdo = Database::pdo();

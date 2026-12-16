@@ -1,5 +1,3 @@
-/* Boje su tokeni: svijetla tema ovdje, tamna niže (data-theme="dark" ili postavka sustava).
-   Jednostavan, miran izgled: jedna plava boja, ravne plohe, bez prijelaza boja i sjena. */
 :root {
     color-scheme: light;
     --bg: #f6f6f4; --card: #ffffff; --text: #222426; --muted: #5f6368;
@@ -40,11 +38,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; }
 main { flex: 1; }
-main.container { padding-top: 2rem; padding-bottom: 3rem; }   /* .container inače poništi gornji razmak */
+main.container { padding-top: 2rem; padding-bottom: 3rem; }
 .container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 1rem; }
 a { color: var(--link); text-underline-offset: .18em; }
 
-/* Zaglavlje: ljepljivo, puna pozadina; aktivna stavka podcrtana */
 .site-header { position: sticky; top: 0; z-index: 30; background: var(--header-bg); border-bottom: 1px solid var(--border); }
 .header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-top: .65rem; padding-bottom: .65rem; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.2rem; color: var(--primary); text-decoration: none; }
@@ -62,11 +59,10 @@ a { color: var(--link); text-underline-offset: .18em; }
 .footer-links a:hover { color: var(--link); }
 
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.35rem 1.5rem; }
-.card > h2:first-child, .card > h3:first-child { margin-top: 0; }   /* razmak gore već daje padding kartice */
+.card > h2:first-child, .card > h3:first-child { margin-top: 0; }
 .narrow { max-width: 440px; margin: 0 auto; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.1rem; }
 
-/* Naslovni blok početne stranice */
 .hero { padding: 2.25rem 2rem; margin-bottom: 1rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--primary); }
 .hero h1 { font-size: clamp(1.8rem, 4.5vw, 2.4rem); margin: .25rem 0 .5rem; line-height: 1.15; }
 .hero-accent { color: inherit; }
@@ -76,7 +72,6 @@ a { color: var(--link); text-underline-offset: .18em; }
 .hero-actions .btn { margin-top: 0; }
 @media (max-width: 520px) { .hero { padding: 1.5rem 1rem; } }
 
-/* Odjeljci s naslovom i poveznicom "Svi ..." u istom redu */
 .section { margin-top: 2.75rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: 1rem; }
 .section-head h2 { margin: 0; font-size: 1.5rem; }
@@ -111,7 +106,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .hint, .muted { color: var(--muted); font-size: .9rem; }
 @media (max-width: 520px) { .card { padding: 1rem; } }
 
-/* ---- kvizovi, tablice, forme ---- */
 h1, h2, h3 { line-height: 1.25; }
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.1rem; margin: 1rem 0; }
@@ -122,11 +116,10 @@ h1, h2, h3 { line-height: 1.25; }
 .quiz-card-body > .meta:last-child { margin-top: auto; padding-top: .6rem; border-top: 1px solid var(--border); }
 .quiz-card h3 { margin: .35rem 0 .1rem; font-size: 1.15rem; }
 .quiz-card h3 a { text-decoration: none; color: var(--text); }
-.quiz-card h3 a::after { content: ""; position: absolute; inset: 0; }   /* cijela kartica je klikabilna */
+.quiz-card h3 a::after { content: ""; position: absolute; inset: 0; }
 .quiz-card h3 a:hover { color: var(--primary); }
 .quiz-card .badge { position: relative; z-index: 1; }
 .quiz-thumb { width: 100%; height: 150px; object-fit: cover; display: block; }
-/* Istaknuta kartica (kviz dana): vodoravno na širem ekranu */
 .quiz-card-featured { border-left: 4px solid var(--primary); }
 @media (min-width: 700px) {
     .quiz-card-featured { flex-direction: row; }
@@ -167,14 +160,14 @@ h1, h2, h3 { line-height: 1.25; }
 .actions-card { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
 .actions-card .btn { margin-top: 0; }
 .card + .card, form.card { margin-top: 1rem; }
-.quiz-grid > .card, .grid-2 > .card { margin-top: 0; }   /* u mreži razmak daje gap, ne margin */
+.quiz-grid > .card, .grid-2 > .card { margin-top: 0; }
 fieldset { border: 1px solid var(--border); border-radius: var(--radius); margin: 1rem 0; padding: .5rem 1rem 1rem; }
 legend { font-weight: 600; padding: 0 .4rem; }
 .check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
 .label-like { font-weight: 600; margin: .9rem 0 .25rem; }
 .answer-row { display: flex; gap: .6rem; align-items: center; margin-bottom: .4rem; }
 .answer-row input[type=checkbox] { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
-.question-item { border-top: 1px solid var(--border); padding: .75rem 0; scroll-margin-top: 5rem; }   /* sidro #pitanje-N ne završi ispod zaglavlja */
+.question-item { border-top: 1px solid var(--border); padding: .75rem 0; scroll-margin-top: 5rem; }
 .approval-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem 0; }
 .q-select { display: inline-flex; align-items: center; cursor: pointer; margin-right: .15rem; }
 .q-select input { width: 1.1rem; height: 1.1rem; margin: 0; cursor: pointer; }
@@ -188,7 +181,6 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .editor-holder { background: var(--input-bg); min-height: 180px; }
 .daily { margin-bottom: 1.5rem; }
 
-/* ---- rjesavanje kviza ---- */
 .question { background: var(--question-bg); }
 .question-text { font-size: 1.05rem; font-weight: 600; margin: .3rem 0; }
 .option { padding: .6rem .8rem; border: 1px solid var(--border); border-radius: var(--radius-sm); margin: .45rem 0; background: var(--input-bg); cursor: pointer; }
@@ -212,7 +204,6 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .announcement > p:last-child { margin-bottom: 0; color: var(--muted); }
 .news-grid .announcement h3 a::after { content: ""; position: absolute; inset: 0; }
 
-/* Prijatelji i osobne obavijesti */
 .plain-list { list-style: none; padding: 0; margin: .5rem 0 0; }
 .plain-list li { padding: .5rem 0; border-top: 1px solid var(--border); }
 .plain-list li:first-child { border-top: 0; }
@@ -222,8 +213,7 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .notification { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
 .notification .meta { margin-left: auto; font-size: .85rem; }
 .notification.unread { border-left: 4px solid var(--primary); }
-/* ---- Prozorčić s obavijestima (zvonce u zaglavlju) ---- */
-.nav-menu.notif-menu summary::after { content: none; }   /* zvonce bez strelice ▾ */
+.nav-menu.notif-menu summary::after { content: none; }
 .notif-menu summary .count-badge { margin-left: .1rem; }
 .notif-panel { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 40; width: 370px; max-width: calc(100vw - 1.5rem);
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -256,19 +246,15 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .notif-foot a { font-weight: 600; text-decoration: none; }
 .notif-foot a:hover { text-decoration: underline; }
 .notif-foot form { margin: 0; }
-/* Na mobitelu prozorčić zauzme širinu ekrana odmah ispod zaglavlja: izbornik nije "relative",
-   pa se položaj računa prema zaglavlju (.site-header je sticky), bez JavaScripta. */
 @media (max-width: 640px) {
     .nav-menu.notif-menu { position: static; }
     .notif-panel { left: .75rem; right: .75rem; top: calc(100% + .25rem); width: auto; max-width: none; }
 }
 
-/* Gumb ✕ za uklanjanje jedne obavijesti */
 .dismiss-btn { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border: 0; border-radius: 50%;
     background: transparent; color: var(--muted); font-size: 1.35rem; line-height: 1; cursor: pointer; }
 .dismiss-btn:hover, .dismiss-btn:focus-visible { background: var(--err-bg); color: var(--err); }
 
-/* ---- Zaglavlje: padajući izbornici i promjena teme ---- */
 .nav-menu { position: relative; }
 .nav-menu summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: .25rem; }
 .nav-menu summary::-webkit-details-marker { display: none; }
@@ -286,13 +272,11 @@ legend { font-weight: 600; padding: 0 .4rem; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (max-width: 640px) { .nav-menu-list { left: 0; right: auto; } }
 
-/* ---- Ocjene i komentari ---- */
 .stars { color: var(--star); letter-spacing: .05em; }
 .rating-line { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .rating-summary { font-size: 1.15rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .rating-summary .stars { font-size: 1.3rem; }
 .rating-form { margin: 1rem 0 1.5rem; }
-/* Zvjezdice: radio gumbi poredani 5..1 i prikazani obrnuto, pa hover/odabir boji i sve lijevo od sebe. */
 .star-input { border: 0; padding: 0; margin: 0; }
 .star-input legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
 .star-row { display: inline-flex; flex-direction: row-reverse; gap: .1rem; }
@@ -304,7 +288,6 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .comment-list li { padding: .75rem 0; }
 .comment-text { margin: .25rem 0 0; overflow-wrap: anywhere; }
 
-/* ---- Statistika (pločice i grafovi) ---- */
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
 .stat-tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .15rem; }
 .stat-label { color: var(--muted); font-size: .85rem; }
@@ -316,13 +299,11 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .stats-grid .card { margin-top: 0; }
 .chart { margin: .5rem 0 0; }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
-/* oblačić na prelazak mišem i fokus tipkovnicom */
 .chart-mark { position: relative; outline-offset: 2px; }
 .chart-mark:hover, .chart-mark:focus-visible { filter: brightness(1.12); }
 .chart-mark[data-tip]:hover::after, .chart-mark[data-tip]:focus-visible::after {
     content: attr(data-tip); position: absolute; z-index: 10; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
     white-space: nowrap; background: var(--text); color: var(--card); font-size: .8rem; padding: .3rem .55rem; border-radius: 6px; pointer-events: none; }
-/* vodoravni stupci */
 .hbar-chart { display: flex; flex-direction: column; gap: .5rem; }
 .hbar-row { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 3.6rem; align-items: center; gap: .6rem; }
 .hbar-label { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -330,7 +311,6 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .hbar-bar { display: block; height: 100%; min-width: 2px; background: var(--chart-mark); border-radius: 0 4px 4px 0; }
 .hbar-bar[data-tip]:hover::after, .hbar-bar[data-tip]:focus-visible::after { left: 0; transform: none; }
 .hbar-value { font-size: .85rem; font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
-/* okomiti stupci (rješavanja po danima) */
 .col-chart { display: grid; grid-template-columns: auto 1fr; gap: .5rem; height: 200px; margin-top: .75rem; }
 .col-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: .75rem; color: var(--muted);
     text-align: right; font-variant-numeric: tabular-nums; }
@@ -346,7 +326,6 @@ legend { font-weight: 600; padding: 0 .4rem; }
 .chart-table .table { margin-top: .5rem; }
 @media (max-width: 520px) { .hbar-row { grid-template-columns: 1fr 3.2rem; } .hbar-label { grid-column: 1 / -1; } }
 @media (forced-colors: active) { .hbar-bar, .col-bar { background: CanvasText; } }
-/* uređivač Quill u objema temama (body povećava specifičnost iznad quill.snow.css) */
 body .ql-toolbar.ql-snow, body .ql-container.ql-snow { border-color: var(--border); }
 body .ql-snow .ql-stroke { stroke: var(--text); }
 body .ql-snow .ql-fill { fill: var(--text); }
@@ -354,7 +333,6 @@ body .ql-snow .ql-picker { color: var(--text); }
 body .ql-snow .ql-picker-options { background: var(--card); }
 body .ql-editor.ql-blank::before { color: var(--muted); }
 
-/* ---- Kviz dana (administracija) ---- */
 .proposal { padding: .9rem 0; }
 .proposal-note { margin: .2rem 0 .5rem; font-style: italic; color: var(--muted); }
 .daily-table tr.today td { background: var(--soft); }
@@ -363,14 +341,12 @@ body .ql-editor.ql-blank::before { color: var(--muted); }
 .daily-box form { max-width: 520px; }
 .inline-row input[type=date] { width: auto; }
 
-/* Obrazac "Novi kviz": pitanja se mogu upisati odmah */
 .new-questions { margin: 1.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .new-questions h2 { margin: 0 0 .25rem; }
 .new-question { position: relative; }
 .new-question-remove { position: absolute; top: .35rem; right: .75rem; }
 .new-questions [data-add-question] { margin-bottom: 1rem; }
 .new-questions .btn[hidden], .new-question [data-choice-block][hidden], .new-question [data-fillin-block][hidden] { display: none; }
-/* Popis kvizova: kvačica "Prijatelji prvo" u traci s filtrima */
 .filter-bar > .filter-check { flex: 0 0 auto; display: flex; align-items: center; height: 2.75rem; }
 .filter-bar .filter-check input { height: 1.1rem; width: 1.1rem; }
 .filter-check .check { margin: 0; white-space: nowrap; }

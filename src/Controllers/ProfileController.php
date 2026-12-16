@@ -86,7 +86,6 @@ final class ProfileController
         redirect('/profil');
     }
 
-    /** Novi API token. Prikazuje se samo jednom; u bazi ostaje samo hash. */
     public function createToken(): void
     {
         Auth::requireRole('creator', 'admin');

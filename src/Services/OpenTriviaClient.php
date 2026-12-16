@@ -5,19 +5,10 @@ namespace App\Services;
 
 use JsonException;
 
-/**
- * Klijent za vanjski servis Open Trivia DB (https://opentdb.com, besplatan, bez API ključa).
- *
- * - Svaki zahtjev ima vremensko ograničenje (config trivia.timeout).
- * - Popis kategorija sprema se u storage/cache na 24 h (nema nepotrebnog ponavljanja poziva);
- *   ako servis ne radi, koristi se zadnja spremljena verzija i prikazuje se vrijeme dohvaćanja.
- * - Odgovor se provjerava: neočekivana struktura ili polja = jasna pogreška, ne pad aplikacije.
- * - Za demonstraciju kvara: TRIVIA_MOCK=timeout|error|invalid u .env (jasno označeni testni odgovori).
- */
 final class OpenTriviaClient
 {
     private const CATEGORY_TTL = 86400;
-    private const MIN_SECONDS_BETWEEN_CALLS = 5;   // ograničenje servisa: 1 zahtjev u 5 s po IP adresi
+    private const MIN_SECONDS_BETWEEN_CALLS = 5;
 
     private string $baseUrl;
     private int $timeout;
@@ -37,10 +28,6 @@ final class OpenTriviaClient
         return $this->mock !== '';
     }
 
-    /**
-     * @return array{items: list<array{id:int,name:string}>, fetched_at: int, stale: bool}
-     *         stale = true ako servis trenutno ne radi pa se prikazuju stari spremljeni podaci
-     */
     public function categories(): array
     {
         $cached = $this->readCache();
@@ -70,10 +57,6 @@ final class OpenTriviaClient
         }
     }
 
-    /**
-     * Dohvaća pitanja i pretvara ih u oblik koji koristi aplikacija.
-     * @return list<array{text:string, difficulty:string, answers: list<array{text:string, correct:bool}>}>
-     */
     public function questions(int $amount, ?int $category, ?string $difficulty): array
     {
         $query = ['amount' => $amount, 'encode' => 'url3986'];
@@ -114,7 +97,6 @@ final class OpenTriviaClient
         return $out;
     }
 
-    /** Pitanje bez obaveznih polja se preskače (vraća null). */
     private function mapQuestion(mixed $item): ?array
     {
         if (!is_array($item)
@@ -144,7 +126,7 @@ final class OpenTriviaClient
             foreach ($wrong as $w) {
                 $answers[] = ['text' => mb_substr($w, 0, 500), 'correct' => false];
             }
-            shuffle($answers);   // točan odgovor ne smije uvijek biti prvi
+            shuffle($answers);
         }
         return [
             'text'       => $text,
@@ -153,7 +135,6 @@ final class OpenTriviaClient
         ];
     }
 
-    /** HTTP GET s vremenskim ograničenjem; vraća dekodirani JSON ili baca ExternalServiceException. */
     private function request(string $path): array
     {
         if ($this->mock !== '') {
@@ -207,7 +188,6 @@ final class OpenTriviaClient
         return $json;
     }
 
-    /** TESTNI ODGOVORI za demonstraciju kvara (uključuju se samo preko .env). */
     private function mockResponse(string $path): array
     {
         return match ($this->mock) {
@@ -218,7 +198,6 @@ final class OpenTriviaClient
         };
     }
 
-    /** Ne šalje novi zahtjev ako je prethodni bio prije manje od 5 s (ograničenje servisa). */
     private function throttle(): void
     {
         $last = (int) ($_SESSION['_trivia_last_call'] ?? 0);

@@ -6,7 +6,6 @@ namespace App\Controllers\Api;
 use App\Core\ApiResponse;
 use App\Models\Category;
 
-/** GET /api/v1/kategorije — javno; broji samo objavljene kvizove. */
 final class CategoryApiController extends ApiController
 {
     public function index(): void

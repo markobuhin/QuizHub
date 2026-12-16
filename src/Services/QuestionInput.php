@@ -3,22 +3,16 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-/**
- * Provjera unosa jednog pitanja (vrsta, tekst, ponuđeni ili prihvatljivi odgovori).
- * Isto pravilo koristi obrazac "Novo pitanje" i blok pitanja na obrascu "Novi kviz".
- */
 final class QuestionInput
 {
     public const TYPES = ['single_choice', 'multiple_choice', 'fill_in'];
     public const ANSWER_ROWS = 6;
 
-    /** Prazan obrazac pitanja (novo pitanje je zadano označeno kao odobreno: kreator ga je sam napisao). */
     public static function emptyForm(): array
     {
         return ['type' => 'single_choice', 'question_text' => '', 'answers' => [], 'accepted' => '', 'approved' => true];
     }
 
-    /** Je li blok pitanja potpuno prazan (takav se na obrascu kviza preskače). */
     public static function isBlank(array $in): bool
     {
         $texts = is_array($in['answers'] ?? null) ? $in['answers'] : [];
@@ -27,10 +21,6 @@ final class QuestionInput
             && trim(self::str($in['accepted'] ?? '')) === '';
     }
 
-    /**
-     * @param array{type?:mixed, question_text?:mixed, answers?:mixed, correct?:mixed, accepted?:mixed, approved?:mixed} $in
-     * @return array{0:array,1:list<array{text:string,correct:bool}>,2:array<string,string>} forma, odgovori za bazu, greške
-     */
     public static function parse(array $in): array
     {
         $type = self::str($in['type'] ?? '');
@@ -101,7 +91,6 @@ final class QuestionInput
         return is_string($v) ? $v : '';
     }
 
-    /** @return array<int|string,string> */
     private static function strings(mixed $v): array
     {
         return is_array($v) ? array_map(static fn ($x) => is_string($x) ? $x : '', $v) : [];

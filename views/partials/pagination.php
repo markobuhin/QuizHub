@@ -1,4 +1,3 @@
-<?php /** @var array $pager */ ?>
 <?php if ($pager['pages'] > 1): ?>
     <nav class="pagination" aria-label="Straničenje">
         <?php if ($pager['page'] > 1): ?>

@@ -7,14 +7,8 @@ use App\Models\Announcement;
 use App\Models\Quiz;
 use Throwable;
 
-/**
- * Automatska novost "Novi kviz: ..." kad ADMINISTRATOR prvi put objavi kviz (u CMS-u ili preko API-ja).
- * Kad objavi kreator, novost ne nastaje (inače bi Novosti bile pune kvizova); njegovi prijatelji
- * i dalje dobivaju osobnu obavijest u zvoncu (Notifier::quizPublished).
- */
 final class QuizAnnouncement
 {
-    /** @param array $publisher korisnik koji objavljuje (treba 'id' i 'role') */
     public static function onFirstPublish(int $quizId, array $publisher): void
     {
         if (($publisher['role'] ?? null) !== 'admin') {
@@ -22,23 +16,17 @@ final class QuizAnnouncement
         }
         try {
             $quiz = Quiz::findDetail($quizId);
-            if ($quiz === null || $quiz['friends_only']) {   // novosti vide svi, a ovaj kviz samo prijatelji
+            if ($quiz === null || $quiz['friends_only']) {
                 return;
             }
             $text = self::text($quiz);
             $id = Announcement::create((int) $publisher['id'], $text['title'], $text['content'], $quizId, (int) $quiz['category_id']);
             Announcement::setStatus($id, 'published');
         } catch (Throwable $e) {
-            // Objava kviza je uspjela; novost je dodatak i ne smije je poništiti.
             error_log('QuizAnnouncement: ' . $e->getMessage());
         }
     }
 
-    /**
-     * Naslov i sadržaj novosti (čista funkcija, pokrivena testom).
-     * @param array{title:string, summary?:string, category?:string} $quiz
-     * @return array{title:string, content:string}
-     */
     public static function text(array $quiz): array
     {
         return [
@@ -47,10 +35,6 @@ final class QuizAnnouncement
         ];
     }
 
-    /**
-     * HTML sadržaj novosti o kvizu (koristi ga i novost "Kviz dana"):
-     * uvod s nazivom i kategorijom, sažetak kviza i završna rečenica. Podaci kviza se escapeaju.
-     */
     public static function html(array $quiz, string $intro, string $ending): string
     {
         $esc = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

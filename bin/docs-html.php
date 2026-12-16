@@ -1,17 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Izrađuje HTML verzije dokumentacije za čitanje u pregledniku (dvoklik na datoteku):
- *   docs/DIJAGRAMI.md        -> docs/dijagrami.html
- *   docs/OBJASNJENJE-KODA.md -> docs/objasnjenje-koda.html
- *   docs/ER-dijagram.md      -> docs/er-dijagram.html
- * Pokretanje:  php bin/docs-html.php
- *
- * Podržan je samo Markdown koji ti dokumenti koriste: naslovi, odlomci, liste (i jedna razina ugniježđene liste),
- * tablice, blokovi koda, ```mermaid dijagrami, `kod`, **podebljano** i poveznice.
- * Mermaid se učitava s CDN-a, pa za crtanje dijagrama treba internet.
- */
 if (PHP_SAPI !== 'cli') {
     exit('Samo za naredbeni redak.');
 }
@@ -41,7 +30,6 @@ function inline(string $s): string
     $s = preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', $s);
     $s = preg_replace('/(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])/u', '<em>$1</em>', $s);
     $s = preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)\)/', static function (array $m): string {
-        // Poveznice među dokumentima vode na njihove HTML verzije, ako postoje.
         $href = html_entity_decode($m[2]);
         $target = DOCS[$href][0] ?? $href;
         return '<a href="' . h($target) . '">' . $m[1] . '</a>';
@@ -69,7 +57,7 @@ function convert(string $markdown, string $title): string
     for ($i = 0, $n = count($lines); $i < $n; $i++) {
         $line = $lines[$i];
 
-        if (str_starts_with(ltrim($line), '```')) {                 // blok koda ili dijagram
+        if (str_starts_with(ltrim($line), '```')) {
             $flush();
             $lang = trim(substr(ltrim($line), 3));
             $code = [];
@@ -82,7 +70,7 @@ function convert(string $markdown, string $title): string
                 : "<pre class=\"code\"><code>$body</code></pre>";
             continue;
         }
-        if (preg_match('/^(#{1,4})\s+(.*)$/', $line, $m)) {         // naslovi
+        if (preg_match('/^(#{1,4})\s+(.*)$/', $line, $m)) {
             $flush();
             $level = strlen($m[1]);
             $id = anchor($m[2]);
@@ -92,7 +80,7 @@ function convert(string $markdown, string $title): string
             $out[] = "<h$level id=\"$id\">" . inline($m[2]) . "</h$level>";
             continue;
         }
-        if (str_starts_with($line, '|')) {                          // tablica
+        if (str_starts_with($line, '|')) {
             $flush();
             $rows = [];
             for (; $i < $n && str_starts_with($lines[$i], '|'); $i++) {
@@ -110,7 +98,7 @@ function convert(string $markdown, string $title): string
             $out[] = $html . '</tbody></table></div>';
             continue;
         }
-        if (preg_match('/^(-|\d+\.)\s+/', $line)) {                 // lista (+ jedna razina ugniježđene)
+        if (preg_match('/^(-|\d+\.)\s+/', $line)) {
             $flush();
             $tag = $line[0] === '-' ? 'ul' : 'ol';
             $items = [];
@@ -148,7 +136,6 @@ function convert(string $markdown, string $title): string
     }
     $flush();
 
-    // Prva numerirana lista u dokumentu je sadržaj: zamjenjuje se poveznicama na poglavlja.
     $body = preg_replace('#<ol>.*?</ol>#s', '<nav class="toc"><ol><li>' . implode('</li><li>', $toc) . '</li></ol></nav>',
         implode("\n", $out), 1);
     $mermaid = str_contains($body, 'class="mermaid"')

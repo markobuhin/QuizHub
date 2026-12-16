@@ -5,12 +5,6 @@ namespace App\Core;
 
 use XMLWriter;
 
-/**
- * Jedinstven oblik odgovora vlastitog API-ja.
- *   uspjeh:  {"data": ..., "meta": {...}}
- *   greška:  {"error": {"status": 400, "message": "...", "details": {...}}}
- * Zadani format je JSON; XML se dobiva s ?format=xml ili zaglavljem Accept: application/xml.
- */
 final class ApiResponse
 {
     public static function wantsXml(): bool
@@ -32,7 +26,6 @@ final class ApiResponse
         self::send($status, $body, $headers);
     }
 
-    /** 204 No Content: bez tijela odgovora. */
     public static function noContent(): never
     {
         http_response_code(204);
@@ -83,7 +76,6 @@ final class ApiResponse
     {
         $isList = array_is_list($data);
         foreach ($data as $key => $value) {
-            // Elementi liste su <item>; ključevi koji nisu valjana XML imena se prepravljaju.
             $name = $isList ? 'item' : (preg_match('/^[A-Za-z_][\w.-]*$/', (string) $key) ? (string) $key : 'field');
             $w->startElement($name);
             if (is_array($value)) {

@@ -5,10 +5,8 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/** Upiti za administratorsku statistiku (samo čitanje, agregati). */
 final class Stats
 {
-    /** @return array<string,int|float|null> */
     public static function totals(): array
     {
         $pdo = Database::pdo();
@@ -31,7 +29,6 @@ final class Stats
         ];
     }
 
-    /** Aktivni korisnici po ulogama. @return array<int,array{label:string,value:int}> */
     public static function usersByRole(): array
     {
         return array_map(static fn ($r) => ['label' => $r['label'], 'value' => (int) $r['n']], Database::pdo()->query(
@@ -41,10 +38,6 @@ final class Stats
         )->fetchAll());
     }
 
-    /**
-     * Broj predanih kvizova po danu za zadnjih $days dana (uključujući dane bez rješavanja).
-     * @return array<int,array{date:string,value:int}>
-     */
     public static function attemptsPerDay(int $days = 14): array
     {
         $stmt = Database::pdo()->prepare(
@@ -64,7 +57,6 @@ final class Stats
         return $out;
     }
 
-    /** Prosječna točnost po kategoriji (samo kategorije s barem jednim rješavanjem). */
     public static function accuracyByCategory(): array
     {
         return array_map(static fn ($r) => [
@@ -78,7 +70,6 @@ final class Stats
         )->fetchAll());
     }
 
-    /** Broj ocjena po vrijednosti 5..1. */
     public static function ratingDistribution(): array
     {
         $rows = array_column(Database::pdo()->query(
@@ -91,7 +82,6 @@ final class Stats
         return $out;
     }
 
-    /** Najrješavaniji objavljeni kvizovi. */
     public static function topQuizzes(int $limit = 5): array
     {
         $stmt = Database::pdo()->prepare(

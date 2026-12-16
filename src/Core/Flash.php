@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/** Poruke koje se prikazuju jednom, nakon preusmjeravanja (uspjeh, greška, upozorenje). */
 final class Flash
 {
     public static function add(string $type, string $message): void

@@ -7,7 +7,6 @@ use App\Models\Friendship;
 use App\Models\Notification;
 use App\Models\User;
 
-/** Na jednom mjestu određuje tko dobiva koju osobnu obavijest i s kojim tekstom. */
 final class Notifier
 {
     public static function friendRequest(array $from, int $toId): void
@@ -20,7 +19,6 @@ final class Notifier
         Notification::send([$toId], 'friend_accepted', "{$by['username']} je prihvatio/la vaš zahtjev za prijateljstvo.", '/prijatelji');
     }
 
-    /** Korisnik je dobio ulogu kreatora: javlja se njemu i svim njegovim prijateljima. */
     public static function becameCreator(int $userId): void
     {
         $user = User::findById($userId);
@@ -39,7 +37,6 @@ final class Notifier
             'Administrator je odbio vaš zahtjev za ulogu kreatora.', '/profil');
     }
 
-    /** Kreator je predložio kviz za kviz dana: javlja se svim aktivnim administratorima. */
     public static function dailyProposed(array $creator, array $quiz): void
     {
         Notification::send(User::activeAdminIds(), 'daily_proposal',
@@ -59,7 +56,6 @@ final class Notifier
             '/upravljanje/kvizovi/' . $proposal['quiz_id'] . '/uredi');
     }
 
-    /** Prvo objavljivanje kviza: javlja se prijateljima autora (ponovna objava nakon povlačenja ne šalje ništa). */
     public static function quizPublished(array $quiz): void
     {
         $author = User::findById((int) $quiz['author_id']);
