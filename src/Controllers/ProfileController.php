@@ -8,7 +8,6 @@ use App\Core\Flash;
 use App\Core\Validator;
 use App\Core\View;
 use App\Models\ApiToken;
-use App\Models\Attempt;
 use App\Models\CreatorRequest;
 use App\Models\User;
 
@@ -117,8 +116,6 @@ final class ProfileController
             'passwordErrors' => [],
             'old'            => [],
             'pendingRequest' => CreatorRequest::hasPending((int) Auth::id()),
-            'history'        => Attempt::historyForUser((int) Auth::id()),
-            'stats'          => Attempt::statsForUser((int) Auth::id()),
             'tokens'         => Auth::hasRole('creator', 'admin') ? ApiToken::forUser((int) Auth::id()) : [],
             'newToken'       => $this->pullNewToken(),
         ]);

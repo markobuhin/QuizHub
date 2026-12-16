@@ -52,14 +52,12 @@ $pageScripts = $pageScripts ?? [];
                         </div>
                     </details>
                 <?php endif; ?>
-                <?php $openChallenges = \App\Models\Challenge::pendingCount((int) $currentUser['id']); ?>
                 <?php \App\Core\View::partial('notification_panel', ['currentUser' => $currentUser]); ?>
                 <details class="nav-menu nav-user">
-                    <summary><?= e($currentUser['username']) ?><?php if ($openChallenges > 0): ?><span class="count-badge"><?= $openChallenges ?><span class="sr-only"> izazova čeka</span></span><?php endif; ?></summary>
+                    <summary><?= e($currentUser['username']) ?></summary>
                     <div class="nav-menu-list">
-                        <a href="<?= e(url('/profil')) ?>">Profil i rezultati</a>
+                        <a href="<?= e(url('/profil')) ?>">Profil</a>
                         <a href="<?= e(url('/prijatelji')) ?>">Prijatelji</a>
-                        <a href="<?= e(url('/izazovi')) ?>">Izazovi<?php if ($openChallenges > 0): ?> (<?= $openChallenges ?>)<?php endif; ?></a>
                         <form method="post" action="<?= e(url('/odjava')) ?>">
                             <?= csrf_field() ?>
                             <button type="submit" class="link-button">Odjava</button>

@@ -39,33 +39,6 @@ final class Notifier
             'Administrator je odbio vaš zahtjev za ulogu kreatora.', '/profil');
     }
 
-    public static function challengeReceived(array $from, int $toId, array $quiz, array $attempt): void
-    {
-        Notification::send([$toId], 'challenge',
-            "{$from['username']} vas izaziva na kviz „{$quiz['title']}” (rezultat: {$attempt['score']}/{$attempt['total']}"
-            . ($attempt['time_taken_seconds'] !== null ? ', ' . fmt_duration((int) $attempt['time_taken_seconds']) : '')
-            . '). Možete li bolje?', '/kvizovi/' . $quiz['id']);
-    }
-
-    public static function challengeDeclined(array $c): void
-    {
-        Notification::send([(int) $c['challenger_id']], 'challenge_declined',
-            "{$c['challenged']} je odbio/la vaš izazov na kviz „{$c['quiz_title']}”.", '/izazovi');
-    }
-
-    /** Izazvani je riješio kviz: izazivač saznaje ishod. $c je izazov s oba rezultata (Challenge::find). */
-    public static function challengeCompleted(array $c): void
-    {
-        $outcome = match (\App\Models\Challenge::winner($c)) {
-            'challenger' => 'Pobijedili ste!',
-            'challenged' => "Pobijedio/la je {$c['challenged']}.",
-            default      => 'Neriješeno!',
-        };
-        Notification::send([(int) $c['challenger_id']], 'challenge_done',
-            "{$c['challenged']} je odgovorio/la na izazov „{$c['quiz_title']}”: {$c['c2_score']}/{$c['c2_total']}"
-            . " (vi: {$c['c1_score']}/{$c['c1_total']}). $outcome", '/izazovi');
-    }
-
     /** Kreator je predložio kviz za kviz dana: javlja se svim aktivnim administratorima. */
     public static function dailyProposed(array $creator, array $quiz): void
     {

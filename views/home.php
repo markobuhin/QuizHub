@@ -1,5 +1,5 @@
 <section class="hero">
-    <p class="hero-eyebrow">Kvizovi &middot; rang liste &middot; izazovi prijateljima</p>
+    <p class="hero-eyebrow">Kvizovi &middot; rang liste &middot; prijatelji</p>
     <h1>Kreiraj i rješavaj <span class="hero-accent">kvizove</span></h1>
     <p class="hero-lead">Kreatori objavljuju kvizove, a korisnici ih rješavaju i natječu se na rang listama.</p>
     <p class="hero-actions">

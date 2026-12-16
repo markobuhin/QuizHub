@@ -67,29 +67,6 @@
     </div>
 </article>
 
-<?php if ($myBest !== null && !$unavailable): ?>
-<section class="card challenge-box">
-    <h2>Izazovi prijatelja</h2>
-    <p>Vaš najbolji rezultat: <strong><?= (int) $myBest['score'] ?>/<?= (int) $myBest['total'] ?></strong>
-        <?php if ($myBest['time_taken_seconds'] !== null): ?>za <?= e(fmt_duration((int) $myBest['time_taken_seconds'])) ?><?php endif; ?>.
-        Može li netko od prijatelja bolje?</p>
-    <?php if ($challengeFriends === []): ?>
-        <p class="muted">Još nemate prijatelja. <a href="<?= e(url('/prijatelji')) ?>">Dodajte ih ovdje.</a></p>
-    <?php else: ?>
-        <form method="post" action="<?= e(url('/kvizovi/' . $quiz['id'] . '/izazovi')) ?>" class="inline-row">
-            <?= csrf_field() ?>
-            <label for="friend_id" class="sr-only">Prijatelj</label>
-            <select id="friend_id" name="friend_id" required>
-                <?php foreach ($challengeFriends as $f): ?>
-                    <option value="<?= (int) $f['user_id'] ?>"><?= e($f['username']) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit" class="btn btn-small">Pošalji izazov</button>
-        </form>
-    <?php endif; ?>
-</section>
-<?php endif; ?>
-
 <?php if (!$preview): \App\Core\View::partial('leaderboard', ['leaderboard' => $leaderboard]); endif; ?>
 
 <?php if (!$preview): \App\Core\View::partial('ratings', [

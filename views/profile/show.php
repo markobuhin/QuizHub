@@ -55,35 +55,6 @@
 </section>
 <?php endif; ?>
 
-<section class="card">
-    <h2>Moji rezultati</h2>
-    <div class="stats">
-        <div><strong><?= (int) $stats['attempts'] ?></strong><span class="muted">riješenih kvizova</span></div>
-        <div><strong><?= e(number_format($stats['avg_accuracy'], 0)) ?> %</strong><span class="muted">prosječna točnost</span></div>
-    </div>
-    <?php if ($history === []): ?>
-        <p class="muted">Još niste riješili nijedan kviz. <a href="<?= e(url('/kvizovi')) ?>">Pregledajte kvizove</a>.</p>
-    <?php else: ?>
-        <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>Kviz</th><th>Bodovi</th><th>Točnost</th><th>Vrijeme</th><th>Datum</th><th></th></tr></thead>
-                <tbody>
-                <?php foreach ($history as $h): ?>
-                    <tr>
-                        <td><a href="<?= e(url('/kvizovi/' . $h['quiz_id'])) ?>"><?= e($h['title']) ?></a></td>
-                        <td><?= (int) $h['score'] ?>/<?= (int) $h['total'] ?></td>
-                        <td><?= e(number_format((float) $h['accuracy'], 0)) ?> %</td>
-                        <td><?= $h['time_taken_seconds'] !== null ? e(fmt_duration((int) $h['time_taken_seconds'])) : '-' ?></td>
-                        <td><?= e(fmt_date($h['finished_at'], 'd.m.Y. H:i')) ?></td>
-                        <td><a href="<?= e(url('/pokusaji/' . $h['id'] . '/rezultat')) ?>">Detalji</a></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-</section>
-
 <?php if (\App\Core\Auth::hasRole('creator', 'admin')): ?>
 <section class="card" id="api">
     <h2>API tokeni</h2>

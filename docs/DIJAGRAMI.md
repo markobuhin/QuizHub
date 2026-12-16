@@ -1,7 +1,7 @@
 # Dijagrami i opis rada aplikacije
 
-Dijagrami su u formatu **Mermaid**. GitHub ih prikazuje automatski. Lokalno otvorite **`docs/dijagrami.html`**
-u pregledniku (dvoklik na datoteku; za crtanje dijagrama potreban je internet jer se Mermaid učitava s CDN-a).
+Dijagrami su u formatu **Mermaid**. GitHub ih prikazuje automatski. Za lokalni pregled naredba `php bin/docs-html.php` izradi **`docs/dijagrami.html`**
+(nije u repozitoriju; za crtanje dijagrama potreban je internet jer se Mermaid učitava s CDN-a).
 HTML se izrađuje iz ove datoteke naredbom `php bin/docs-html.php`. Objašnjenje koda je u [OBJASNJENJE-KODA.md](OBJASNJENJE-KODA.md).
 
 Model baze (ER dijagram) je zaseban: [ER-dijagram.md](ER-dijagram.md).
@@ -16,15 +16,14 @@ Sadržaj:
 7. Pitanja i odobravanje
 8. Rješavanje kviza
 9. Prijateljstva
-10. Izazovi
-11. Zahtjev za ulogu kreatora
-12. Kviz dana
-13. Novosti
-14. Osobne obavijesti (zvonce)
-15. Vlastiti REST API
-16. Uvoz pitanja iz Open Trivia DB
-17. Što se može događati po ulogama
-18. Rubni slučajevi i poznata ograničenja
+10. Zahtjev za ulogu kreatora
+11. Kviz dana
+12. Novosti
+13. Osobne obavijesti (zvonce)
+14. Vlastiti REST API
+15. Uvoz pitanja iz Open Trivia DB
+16. Što se može događati po ulogama
+17. Rubni slučajevi i poznata ograničenja
 
 ---
 
@@ -44,7 +43,7 @@ flowchart LR
     A --> M
     C --> S["Servisi<br/>Notifier, OpenTriviaClient,<br/>QuestionInput"]
     S --> M
-    M --> D[("MySQL / MariaDB<br/>18 tablica")]
+    M --> D[("MySQL / MariaDB<br/>17 tablica")]
     S --> O["Open Trivia DB<br/>opentdb.com"]
     C --> V["Predlošci<br/>views/ (ispis kroz e())"]
     A --> J["JSON / XML<br/>ApiResponse"]
@@ -99,7 +98,7 @@ Svaka viša uloga ima sve što ima niža. Registracijom se uvijek dobiva uloga *
 ```mermaid
 flowchart LR
     P["Posjetitelj (bez prijave)<br/>• kvizovi, pretraga, detalj kviza, rang lista<br/>• novosti<br/>• registracija i prijava<br/>• javni API (GET)"]
-    K["Korisnik<br/>• rješavanje kvizova, rezultati<br/>• popis s filtrom „Prijatelji prvo”<br/>• ocjene i komentari<br/>• profil, lozinka<br/>• prijatelji, izazovi, zvonce<br/>• zahtjev za ulogu kreatora"]
+    K["Korisnik<br/>• rješavanje kvizova, rezultati<br/>• popis s filtrom „Prijatelji prvo”<br/>• ocjene i komentari<br/>• profil, lozinka<br/>• prijatelji, zvonce<br/>• zahtjev za ulogu kreatora"]
     R["Kreator (urednik)<br/>• CMS za VLASTITE kvizove<br/>• pitanja već na obrascu „Novi kviz”<br/>• opcija „samo jedan pokušaj”<br/>• pitanja i odobravanje<br/>• uvoz iz Open Trivia DB<br/>• prijedlog za kviz dana<br/>• API tokeni (POST, PATCH, DELETE)"]
     A["Administrator<br/>• svi kvizovi<br/>• korisnici, uloge, aktivacija<br/>• kategorije, novosti<br/>• zahtjevi za kreatora, kviz dana<br/>• statistika, brisanje tuđih ocjena"]
     P -->|registracija| K
@@ -172,7 +171,7 @@ stateDiagram-v2
 - Kviz uvijek nastaje kao **nacrt**, i na webu i preko API-ja. Na obrascu „Novi kviz” mogu se odmah upisati i pitanja; kviz i pitanja spremaju se u jednoj transakciji.
 - **Javno** se vide samo objavljeni kvizovi. Nacrt i povučen kviz vraćaju **404** svima osim autora i administratora, koji vide pregled.
 - Pri **prvoj** objavi autorovi prijatelji dobivaju obavijest. Ponovna objava nakon povlačenja ne šalje obavijest.
-- **Brisanje** briše i pitanja, odgovore, pokušaje, ocjene, izazove i prijedloge za kviz dana. Novost povezana s kvizom ostaje, samo bez poveznice.
+- **Brisanje** briše i pitanja, odgovore, pokušaje, ocjene i prijedloge za kviz dana. Novost povezana s kvizom ostaje, samo bez poveznice.
 - Kreator radi samo sa **svojim** kvizovima, administrator sa svima.
 
 ## 7. Pitanja i odobravanje
@@ -203,7 +202,6 @@ sequenceDiagram
     actor K as Korisnik
     participant AC as AttemptController
     participant AT as Model Attempt
-    participant CH as Izazovi
     participant DB as MySQL
     K->>AC: Rješavaj (POST /kvizovi/5/rjesavaj)
     AC->>AC: prijavljen? kviz objavljen? u razdoblju dostupnosti? ima odobrenih pitanja?
@@ -235,8 +233,6 @@ sequenceDiagram
     alt dvostruko slanje
         AT-->>K: poruka „već predan”
     end
-    AC->>CH: završi izazove koje je korisnik dobio za ovaj kviz
-    CH->>DB: obavijest izazivaču s ishodom
     AC-->>K: rezultat + pregled odgovora + rang lista
 ```
 
@@ -275,27 +271,7 @@ stateDiagram-v2
 
 Zahtjev se ne može poslati sebi, nepostojećem ili deaktiviranom korisniku, ni nekome tko je već prijatelj ili već ima zahtjev na čekanju.
 
-## 10. Izazovi
-
-```mermaid
-stateDiagram-v2
-    state "Na čekanju" as pending
-    state "Završen" as completed
-    state "Odbijen" as declined
-    [*] --> pending: izazivač riješio kviz i izaziva PRIJATELJA (prijatelj dobiva obavijest)
-    note right of pending
-        Kod kviza „Samo jedan pokušaj” ne može se
-        izazvati prijatelj koji ga je već riješio.
-    end note
-    pending --> completed: izazvani riješi isti kviz (izazivač dobiva ishod)
-    pending --> declined: izazvani odbije (izazivač dobiva obavijest)
-    completed --> [*]
-    declined --> [*]
-```
-
-Pobjednik: **veća točnost**, a kod iste točnosti **kraće vrijeme**. Isto vrijeme je neriješeno. Za isti kviz i istog prijatelja može postojati samo jedan izazov na čekanju.
-
-## 11. Zahtjev za ulogu kreatora
+## 10. Zahtjev za ulogu kreatora
 
 ```mermaid
 stateDiagram-v2
@@ -311,7 +287,7 @@ stateDiagram-v2
 
 Kad je zahtjev odobren, obavijest dobivaju korisnik i svi njegovi prijatelji. Kod odbijanja obavijest dobiva samo korisnik. Odluka se sprema u transakciji, pa se isti zahtjev ne može obraditi dvaput.
 
-## 12. Kviz dana
+## 11. Kviz dana
 
 ```mermaid
 flowchart TD
@@ -328,7 +304,7 @@ flowchart TD
 
 Kviz dana bira **samo administrator**. Kreator ga može samo predložiti.
 
-## 13. Novosti
+## 12. Novosti
 
 ```mermaid
 stateDiagram-v2
@@ -346,7 +322,7 @@ stateDiagram-v2
 - Javno se vide samo objavljene. Nacrt vraća **404** svima osim administratoru.
 - U zvoncu, na kartici „Novosti”, prijavljeni korisnik vidi novosti koje još nije otvorio. Otvaranje ili ✕ bilježi da ju je vidio (tablica `announcement_reads`); novost ostaje na stranici /obavijesti.
 
-## 14. Osobne obavijesti (zvonce)
+## 13. Osobne obavijesti (zvonce)
 
 ```mermaid
 flowchart LR
@@ -354,8 +330,6 @@ flowchart LR
     F2["Prihvaćeno prijateljstvo"] --> T2["pošiljatelj zahtjeva"]
     C1["Odobren zahtjev za kreatora<br/>ili admin promijeni ulogu u kreator"] --> T3["korisnik i svi njegovi prijatelji"]
     C2["Odbijen zahtjev za kreatora"] --> T4["korisnik"]
-    I1["Novi izazov"] --> T5["izazvani prijatelj"]
-    I2["Izazov odbijen ili završen"] --> T6["izazivač"]
     D1["Prijedlog za kviz dana"] --> T7["svi administratori"]
     D2["Prijedlog prihvaćen ili odbijen"] --> T8["kreator koji je predložio"]
     Q1["Prva objava kviza"] --> T9["autorovi prijatelji"]
@@ -365,7 +339,7 @@ flowchart LR
 - ✕ briše jednu obavijest, „Obriši sve” briše sve vlastite obavijesti.
 - Obavijest se **ne** šalje za: povlačenje ili brisanje kviza, ocjene, uklanjanje prijatelja, deaktivaciju, ručno postavljanje kviza dana.
 
-## 15. Vlastiti REST API
+## 14. Vlastiti REST API
 
 ```mermaid
 sequenceDiagram
@@ -395,7 +369,7 @@ sequenceDiagram
 
 Token izrađuje kreator ili administrator na profilu. Prikazuje se samo jednom, a u bazi se čuva samo njegov SHA-256 hash. Detalji su u [API.md](API.md).
 
-## 16. Uvoz pitanja iz Open Trivia DB
+## 15. Uvoz pitanja iz Open Trivia DB
 
 ```mermaid
 sequenceDiagram
@@ -427,7 +401,7 @@ sequenceDiagram
 
 ---
 
-## 17. Što se može događati po ulogama
+## 16. Što se može događati po ulogama
 
 ### Posjetitelj (nije prijavljen)
 
@@ -453,8 +427,6 @@ sequenceDiagram
 | Otvori tuđi rezultat (`/pokusaji/{id}/rezultat`) | **403** |
 | Ocijeni kviz | samo ako ga je riješio; 1-5, jedna ocjena po kvizu (nova zamjenjuje staru); može obrisati svoju |
 | Šalje zahtjev za prijateljstvo | primatelj dobiva obavijest; ako je primatelj već njemu poslao zahtjev, odmah postaju prijatelji |
-| Izazove prijatelja | samo prijatelja i samo za kviz koji je sam riješio; kod kviza s jednim pokušajem ne može izazvati prijatelja koji ga je već riješio; prijatelj dobiva obavijest |
-| Dobije izazov | može ga odbiti ili riješiti kviz; izazivač dobiva ishod |
 | Pošalje zahtjev za kreatora | jedan na čekanju; nakon odluke administratora dobiva obavijest |
 | Otvori administraciju ili CMS kvizova | **403** |
 | Pokuša promijeniti svoju ulogu ili tuđe podatke | poslužitelj to ne dopušta (uloga se mijenja samo u administraciji) |
@@ -469,7 +441,7 @@ sequenceDiagram
 | Uveze pitanja iz Open Trivia DB | pitanja su na engleskom i **neodobrena**; kvar servisa daje razumljivu poruku |
 | Objavi kviz | samo ako ima barem jedno pitanje i sva su odobrena; prijatelji dobivaju obavijest (prvi put) |
 | Povuče kviz | nestaje iz javnog prikaza i API-ja (404) |
-| Obriše kviz | nakon potvrde; brišu se i pitanja, pokušaji, ocjene i izazovi |
+| Obriše kviz | nakon potvrde; brišu se i pitanja, pokušaji i ocjene |
 | Otvori ili mijenja **tuđi** kviz (web ili API) | **403** |
 | Predloži kviz za kviz dana | samo objavljen vlastiti kviz; administratori dobivaju obavijest |
 | Izradi API token | prikazuje se jednom; s njim radi POST/PATCH/DELETE samo na vlastitim kvizovima |
@@ -489,7 +461,7 @@ sequenceDiagram
 | Obriše tuđu ocjenu | moderiranje komentara |
 | Pregleda statistiku | brojke, rješavanja po danima, točnost po kategorijama |
 
-## 18. Rubni slučajevi i poznata ograničenja
+## 17. Rubni slučajevi i poznata ograničenja
 
 Ponašanja koja je dobro znati (provjereno u kodu):
 
@@ -497,6 +469,5 @@ Ponašanja koja je dobro znati (provjereno u kodu):
 - Razdoblje dostupnosti provjerava se pri **početku** rješavanja. Pokušaj započet prije isteka može se predati i nakon kraja razdoblja.
 - Kviz se može „povući” i dok je nacrt; tada je samo označen kao povučen.
 - Ponovna objava povučenog kviza ne šalje obavijest prijateljima (šalje se samo pri prvoj objavi).
-- Izazivač ne može sam otkazati izazov; uklanjanje prijatelja ne zatvara izazove na čekanju.
 - Prijava nema ograničenje broja pokušaja, a e-mail se ne potvrđuje porukom.
 - Uvoz iz Open Trivia DB podržava samo kategorije servisa i engleski jezik (vidi README, „Ograničenja i moguće nadogradnje”).

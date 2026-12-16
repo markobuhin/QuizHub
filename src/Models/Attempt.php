@@ -192,7 +192,7 @@ final class Attempt
         return $stmt->fetchAll();
     }
 
-    /** Najbolji završeni pokušaj korisnika za kviz (za izazove) ili null. */
+    /** Najbolji završeni pokušaj korisnika za kviz ili null (za ocjenjivanje i kviz s jednim pokušajem). */
     public static function bestForUser(int $quizId, int $userId): ?array
     {
         $stmt = Database::pdo()->prepare(
@@ -201,32 +201,5 @@ final class Attempt
         );
         $stmt->execute(['q' => $quizId, 'u' => $userId]);
         return $stmt->fetch() ?: null;
-    }
-
-    /** Povijest završenih pokušaja korisnika (za profil). */
-    public static function historyForUser(int $userId, int $limit = 20): array
-    {
-        $stmt = Database::pdo()->prepare(
-            'SELECT a.id, a.quiz_id, a.score, a.total, a.accuracy, a.time_taken_seconds, a.finished_at, q.title
-             FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id
-             WHERE a.user_id = :u AND a.finished_at IS NOT NULL
-             ORDER BY a.finished_at DESC LIMIT :lim'
-        );
-        $stmt->bindValue(':u', $userId, PDO::PARAM_INT);
-        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
-        $stmt->execute();
-        return $stmt->fetchAll();
-    }
-
-    /** @return array{attempts:int, avg_accuracy:float} */
-    public static function statsForUser(int $userId): array
-    {
-        $stmt = Database::pdo()->prepare(
-            'SELECT COUNT(*) AS attempts, COALESCE(AVG(accuracy), 0) AS avg_accuracy
-             FROM quiz_attempts WHERE user_id = :u AND finished_at IS NOT NULL'
-        );
-        $stmt->execute(['u' => $userId]);
-        $row = $stmt->fetch();
-        return ['attempts' => (int) $row['attempts'], 'avg_accuracy' => round((float) $row['avg_accuracy'], 1)];
     }
 }

@@ -17,7 +17,6 @@ $dayTotal = array_sum(array_column($perDay, 'value'));
     <div class="stat-tile"><span class="stat-label">Prosječna točnost</span><span class="stat-value"><?= $num($totals['avg_accuracy']) ?><small> %</small></span></div>
     <div class="stat-tile"><span class="stat-label">Prosječna ocjena</span><span class="stat-value"><?= $num($totals['avg_rating']) ?><small> / 5</small></span>
         <span class="stat-sub">iz <?= (int) $totals['ratings'] ?> ocjena</span></div>
-    <div class="stat-tile"><span class="stat-label">Izazovi</span><span class="stat-value"><?= (int) $totals['challenges'] ?></span></div>
 </div>
 
 <section class="card">

@@ -19,8 +19,7 @@ final class Stats
                 (SELECT COUNT(*) FROM quiz_attempts WHERE finished_at IS NOT NULL) AS attempts,
                 (SELECT AVG(accuracy) FROM quiz_attempts WHERE finished_at IS NOT NULL) AS avg_accuracy,
                 (SELECT COUNT(*) FROM quiz_ratings) AS ratings,
-                (SELECT AVG(rating) FROM quiz_ratings) AS avg_rating,
-                (SELECT COUNT(*) FROM challenges) AS challenges"
+                (SELECT AVG(rating) FROM quiz_ratings) AS avg_rating"
         )->fetch();
         return [
             'users'        => (int) $row['users'],
@@ -29,7 +28,6 @@ final class Stats
             'avg_accuracy' => $row['avg_accuracy'] !== null ? round((float) $row['avg_accuracy'], 1) : null,
             'ratings'      => (int) $row['ratings'],
             'avg_rating'   => $row['avg_rating'] !== null ? round((float) $row['avg_rating'], 1) : null,
-            'challenges'   => (int) $row['challenges'],
         ];
     }
 

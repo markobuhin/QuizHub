@@ -2,7 +2,7 @@
 
 Ovaj dokument objašnjava kako je QuizHub napisan: od trenutka kad preglednik pošalje zahtjev do odgovora,
 koje datoteke sudjeluju i zašto su napisane baš tako. Lokalno ga možete čitati i u pregledniku:
-**`docs/objasnjenje-koda.html`** (izrađuje se naredbom `php bin/docs-html.php`).
+**`docs/objasnjenje-koda.html`** (izrađuje se naredbom `php bin/docs-html.php`, nije u repozitoriju).
 
 Povezani dokumenti: [DIJAGRAMI.md](DIJAGRAMI.md) (dijagrami i opis po ulogama), [ER-dijagram.md](ER-dijagram.md) (baza),
 [API.md](API.md) (REST API), [VANJSKI-SERVIS.md](VANJSKI-SERVIS.md) (Open Trivia DB), [TESTOVI.md](TESTOVI.md).
@@ -18,7 +18,7 @@ Sadržaj:
 8. Provjera unosa i čišćenje podataka
 9. Primjer od početka do kraja: novi kviz s pitanjima
 10. Rješavanje kviza i bodovanje
-11. Društveni dio: prijatelji, izazovi, obavijesti
+11. Društveni dio: prijatelji i obavijesti
 12. Kviz dana
 13. Vlastiti REST API
 14. Vanjski servis Open Trivia DB
@@ -53,7 +53,7 @@ Sadržaj:
 | `src/Services/` | logika koja nije vezana uz jednu tablicu: `Notifier` (obavijesti), `OpenTriviaClient` (vanjski servis), `QuestionInput` (provjera pitanja) |
 | `views/` | HTML predlošci; `layout.php` je okvir svake stranice, `partials/` su dijelovi koji se ponavljaju |
 | `config/config.php` | postavke, čitaju se iz `.env` |
-| `database/quiz_app.sql` | cijela baza: struktura (18 tablica) i testni podaci |
+| `database/quiz_app.sql` | cijela baza: struktura (17 tablica) i testni podaci |
 | `docs/` | dokumentacija, OpenAPI specifikacija, JSON Scheme |
 | `tests/run.php` | automatski testovi |
 | `bin/` | pomoćne skripte za naredbeni redak |
@@ -193,7 +193,7 @@ Modeli su klase sa statičnim metodama, po jedna za dio baze:
 | `User`, `ApiToken`, `CreatorRequest` | korisnici, tokeni za API, zahtjevi za ulogu kreatora |
 | `Category`, `Quiz`, `Question` | kategorije, kvizovi (javni popis, pretraga, kviz dana, CMS), pitanja i odgovori |
 | `Attempt`, `Rating` | pokušaji rješavanja, bodovanje, rang lista; ocjene |
-| `Friendship`, `Challenge`, `Notification` | prijatelji, izazovi, osobne obavijesti |
+| `Friendship`, `Notification` | prijatelji, osobne obavijesti |
 | `Announcement`, `DailyQuiz`, `Stats` | novosti, kviz dana i prijedlozi, statistika za administraciju |
 
 ### 7.4 Transakcije
@@ -245,7 +245,7 @@ Kreator klikne **Moji kvizovi → Novi kviz**, upiše podatke i dva pitanja te k
 Kontroler je `AttemptController`, a logika je u modelu `Attempt`.
 
 - **Početak** (`start`): korisnik mora biti prijavljen, a `unavailableReason()` provjerava je li kviz objavljen, u razdoblju dostupnosti i ima li odobrenih pitanja. Ako postoji nedovršen pokušaj koji još nije istekao, korisnik ga nastavlja; inače se stvara novi (`started_at = NOW()`).
-- **Samo jedan pokušaj** (stupac `quizzes.single_attempt`, kvačica na obrascu kviza): ako korisnik već ima završen pokušaj, `start` ga preusmjeri na rezultat umjesto da otvori novi. Nedovršen pokušaj kojem je isteklo vrijeme zaključa se s 0 bodova i također se računa. Stranica kviza tada umjesto gumba „Riješi kviz” prikazuje poveznicu na rezultat, a `ChallengeController` ne dopušta izazvati prijatelja koji je kviz već riješio.
+- **Samo jedan pokušaj** (stupac `quizzes.single_attempt`, kvačica na obrascu kviza): ako korisnik već ima završen pokušaj, `start` ga preusmjeri na rezultat umjesto da otvori novi. Nedovršen pokušaj kojem je isteklo vrijeme zaključa se s 0 bodova i također se računa. Stranica kviza tada umjesto gumba „Riješi kviz” prikazuje poveznicu na rezultat.
 - **Prikaz** (`show`): iz pitanja se **uklanjaju oznake točnih odgovora** prije nego što se pošalju pregledniku.
 - **Vrijeme mjeri baza** (`TIMESTAMPDIFF`), ne preglednik. Odbrojavanje u `quiz-timer.js` je samo prikaz i automatska predaja. Uz ograničenje se dopušta 10 s tolerancije (`GRACE_SECONDS`) zbog mreže; kasnija predaja se boduje s 0.
 - **Bodovanje** (`Attempt::grade`), 1 bod po pitanju:
@@ -261,12 +261,11 @@ case 'fill_in':         // usporedba bez razlike velikih/malih slova i suvišnih
 - **Rang lista** (`Attempt::leaderboard`): najbolji pokušaj svakog korisnika, poredano po točnosti pa po vremenu, prvih 10.
 - **Rezultat** vidi samo vlasnik pokušaja i administrator; ostali dobivaju 403.
 
-## 11. Društveni dio: prijatelji, izazovi, obavijesti
+## 11. Društveni dio: prijatelji i obavijesti
 
 - **Prijateljstvo** (`Friendship`) je jedan redak po paru korisnika sa stanjem `pending` ili `accepted`. Ako A pošalje zahtjev B-u, a B je već poslao zahtjev A-u, kod ih odmah spoji (automatsko prihvaćanje).
-- **Izazov** (`Challenge`): izazivač mora biti riješio kviz i izazvati prijatelja. Kad izazvani preda pokušaj, `AttemptController` pozove završavanje njegovih izazova za taj kviz; pobjednik je onaj s većom točnošću, a kod jednake točnosti onaj s kraćim vremenom.
-- **Obavijesti** šalje **samo `src/Services/Notifier.php`**: jedna metoda za svaki događaj (zahtjev za prijateljstvo, novi izazov, odobren kreator, prijedlog za kviz dana...). Kontroleri ne pišu u tablicu `notifications` izravno, pa je na jednom mjestu vidljivo tko kada dobiva obavijest.
-- **Kviz samo za prijatelje** (stupac `quizzes.friends_only`, kvačica na obrascu kviza): pravilo je na jednom mjestu u modelu `Quiz`. `visibleSql()` dodaje uvjet u upite popisa (posjetitelj vidi samo javne kvizove, administrator sve, a prijavljeni korisnik i kvizove svojih prijatelja i svoje), a `canView()` istu provjeru radi za jedan kviz u kontrolerima (detalj, rješavanje, ocjena, izazov, API). Tko ne smije vidjeti kviz dobiva 404, pa se ne otkriva ni da kviz postoji. Takav kviz ne može biti kviz dana i ne stvara novost. Javni API nema sesiju, pa kad prijavljeni korisnik vidi i takve kvizove, pretragu u popisu radi poslužitelj (`data-server` u `quiz-list.js`).
+- **Obavijesti** šalje **samo `src/Services/Notifier.php`**: jedna metoda za svaki događaj (zahtjev za prijateljstvo, odobren kreator, prijedlog za kviz dana...). Kontroleri ne pišu u tablicu `notifications` izravno, pa je na jednom mjestu vidljivo tko kada dobiva obavijest.
+- **Kviz samo za prijatelje** (stupac `quizzes.friends_only`, kvačica na obrascu kviza): pravilo je na jednom mjestu u modelu `Quiz`. `visibleSql()` dodaje uvjet u upite popisa (posjetitelj vidi samo javne kvizove, administrator sve, a prijavljeni korisnik i kvizove svojih prijatelja i svoje), a `canView()` istu provjeru radi za jedan kviz u kontrolerima (detalj, rješavanje, ocjena, API). Tko ne smije vidjeti kviz dobiva 404, pa se ne otkriva ni da kviz postoji. Takav kviz ne može biti kviz dana i ne stvara novost. Javni API nema sesiju, pa kad prijavljeni korisnik vidi i takve kvizove, pretragu u popisu radi poslužitelj (`data-server` u `quiz-list.js`).
 - **Zvonce** u zaglavlju (`views/partials/notification_panel.php` i `app.js`) ima kartice „Za mene” (osobne obavijesti) i „Novosti” (javne novosti koje korisnik još nije vidio, tablica `announcement_reads`).
 
 ## 12. Kviz dana

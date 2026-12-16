@@ -20,7 +20,6 @@ use App\Controllers\Api\CategoryApiController;
 use App\Controllers\Api\DocsApiController;
 use App\Controllers\Api\QuizApiController;
 use App\Controllers\AttemptController;
-use App\Controllers\ChallengeController;
 use App\Controllers\DailyQuizController;
 use App\Controllers\RatingController;
 use App\Controllers\StatsController;
@@ -70,12 +69,9 @@ $router->get('/pokusaji/{id}',              [AttemptController::class, 'show']);
 $router->post('/pokusaji/{id}',             [AttemptController::class, 'submit']);
 $router->get('/pokusaji/{id}/rezultat',     [AttemptController::class, 'result']);
 
-// Ocjene i komentari, izazovi prijateljima
+// Ocjene i komentari
 $router->post('/kvizovi/{id}/ocjena',   [RatingController::class, 'save']);
 $router->post('/ocjene/{id}/obrisi',    [RatingController::class, 'destroy']);
-$router->post('/kvizovi/{id}/izazovi',  [ChallengeController::class, 'store']);
-$router->get('/izazovi',                [ChallengeController::class, 'index']);
-$router->post('/izazovi/{id}/odbij',    [ChallengeController::class, 'decline']);
 
 // Prijatelji i osobne obavijesti
 $router->get('/prijatelji',                 [FriendController::class, 'index']);

@@ -90,16 +90,13 @@ final class QuizController extends Controller
             'myBest'        => $myBest,
             // Kviz s jednim pokušajem koji je korisnik već riješio: umjesto gumba prikazuje se rezultat.
             'alreadyDone'   => (bool) $quiz['single_attempt'] && $myBest !== null,
-            // Prijatelji koje se može izazvati (samo ako je korisnik kviz već riješio).
-            'challengeFriends' => $myBest !== null ? array_values(array_filter(Friendship::friends($userId),
-                static fn (array $f): bool => Quiz::canView($quiz, ['id' => $f['user_id'], 'role' => $f['role']]))) : [],
             'quiz'        => $quiz,
             'preview'     => $preview,
             'unavailable' => AttemptController::unavailableReason($quiz),
             'leaderboard' => $preview ? [] : Attempt::leaderboard((int) $quiz['id']),
             // Stanje prijateljstva s autorom: false = gumb se ne prikazuje (neprijavljen ili vlastiti kviz).
             'friendship'  => Auth::check() && (int) $quiz['author_id'] !== Auth::id()
-                ? (\App\Models\Friendship::between((int) Auth::id(), (int) $quiz['author_id']) ?? 'none')
+                ? (Friendship::between((int) Auth::id(), (int) $quiz['author_id']) ?? 'none')
                 : false,
         ]);
     }

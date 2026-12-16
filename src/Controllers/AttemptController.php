@@ -8,7 +8,6 @@ use App\Core\Controller;
 use App\Core\Flash;
 use App\Core\View;
 use App\Models\Attempt;
-use App\Models\Challenge;
 use App\Models\Question;
 use App\Models\Quiz;
 use App\Services\Notifier;
@@ -133,11 +132,6 @@ final class AttemptController extends Controller
             $this->back('warning', 'Ovaj pokušaj je već predan.', '/pokusaji/' . $attempt['id'] . '/rezultat');
         }
 
-        // Otvoreni izazovi za ovaj kviz zatvaraju se ovim pokušajem, a izazivač dobiva ishod.
-        foreach (Challenge::completeWith((int) $attempt['quiz_id'], (int) $attempt['user_id'], (int) $attempt['id']) as $challengeId) {
-            Notifier::challengeCompleted(Challenge::find($challengeId));
-        }
-
         if ($expired) {
             Flash::add('error', 'Vrijeme je isteklo prije predaje pa odgovori nisu priznati.');
         } else {
@@ -174,7 +168,6 @@ final class AttemptController extends Controller
             'questions'   => $questions,
             'answers'     => $answers,
             'leaderboard' => Attempt::leaderboard((int) $attempt['quiz_id']),
-            'challenges'  => Challenge::completedByAttempt((int) $attempt['id']),
         ]);
     }
 

@@ -213,30 +213,6 @@ CREATE TABLE quiz_ratings (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- Izazovi prijatelju: izazivač šalje svoj najbolji rezultat, izazvani rješava kviz,
--- a rezultati se uspoređuju (točnost, pa vrijeme).
--- ---------------------------------------------------------------------
-CREATE TABLE challenges (
-    id                    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    quiz_id               INT UNSIGNED NOT NULL,
-    challenger_id         INT UNSIGNED NOT NULL,
-    challenged_id         INT UNSIGNED NOT NULL,
-    challenger_attempt_id INT UNSIGNED NOT NULL,
-    challenged_attempt_id INT UNSIGNED NULL,
-    status                ENUM('pending','completed','declined') NOT NULL DEFAULT 'pending',
-    created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    completed_at          DATETIME NULL,
-    CONSTRAINT fk_ch_quiz       FOREIGN KEY (quiz_id)               REFERENCES quizzes(id)       ON DELETE CASCADE,
-    CONSTRAINT fk_ch_challenger FOREIGN KEY (challenger_id)         REFERENCES users(id)         ON DELETE CASCADE,
-    CONSTRAINT fk_ch_challenged FOREIGN KEY (challenged_id)         REFERENCES users(id)         ON DELETE CASCADE,
-    CONSTRAINT fk_ch_att1       FOREIGN KEY (challenger_attempt_id) REFERENCES quiz_attempts(id) ON DELETE CASCADE,
-    CONSTRAINT fk_ch_att2       FOREIGN KEY (challenged_attempt_id) REFERENCES quiz_attempts(id) ON DELETE SET NULL,
-    CONSTRAINT chk_ch_not_self  CHECK (challenger_id <> challenged_id),
-    KEY idx_ch_challenged (challenged_id, status),
-    KEY idx_ch_challenger (challenger_id, status)
-) ENGINE=InnoDB;
-
--- ---------------------------------------------------------------------
 -- Kviz dana: raspored koji određuje administrator (jedan kviz po danu).
 -- Kreatori kviz mogu samo predložiti (daily_proposals), a admin prijedlog odobri za datum ili odbije.
 -- Za dane bez zapisa aplikacija automatski bira objavljeni kviz.
@@ -399,7 +375,7 @@ INSERT INTO quiz_attempts (quiz_id, user_id, score, total, accuracy, time_taken_
  (2, 3, 2, 3,  66.67, 70, NOW() - INTERVAL 1 DAY,     NOW() - INTERVAL 1 DAY + INTERVAL 70 SECOND);
 
 INSERT INTO announcements (author_id, quiz_id, category_id, title, content, status, published_at) VALUES
- (1, NULL, NULL, 'Dobrodošli na Kviz platformu!', '<p>Dobrodošli! Rješavajte kvizove, natječite se na rang listama i izazovite prijatelje. Svaki dan na početnoj stranici čeka vas novi <strong>kviz dana</strong>.</p>', 'published', NOW()),
+ (1, NULL, NULL, 'Dobrodošli na Kviz platformu!', '<p>Dobrodošli! Rješavajte kvizove, natječite se na rang listama i dodajte prijatelje. Svaki dan na početnoj stranici čeka vas novi <strong>kviz dana</strong>.</p>', 'published', NOW()),
  (1, NULL, NULL, 'Održavanje stranice (nacrt)', '<p>Nacrt obavijesti, ne smije biti javno vidljiv.</p>', 'draft', NULL);
 
 INSERT INTO notifications (user_id, type, message, link) VALUES
@@ -443,7 +419,7 @@ INSERT INTO announcements (author_id, quiz_id, category_id, title, content, stat
  (1, 9,    4,    'Glazbeni tjedan', '<p>Ovaj tjedan u fokusu su <em>klasični skladatelji</em>. Riješi kviz i usporedi se s ostalima.</p>', 'published', NOW() - INTERVAL 8 DAY);
 
 -- ---------------------------------------------------------------------
--- Demo podaci za statistiku, ocjene i izazove
+-- Demo podaci za statistiku i ocjene
 -- ---------------------------------------------------------------------
 INSERT INTO quiz_attempts (quiz_id, user_id, score, total, accuracy, time_taken_seconds, started_at, finished_at) VALUES
  (3,  3, 3, 3, 100.00, 35, NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 2 DAY),
@@ -469,15 +445,6 @@ INSERT INTO quiz_ratings (quiz_id, user_id, rating, comment) VALUES
  (3, 4, 4, 'Zanimljivo.'),
  (7, 3, 5, NULL),
  (10, 4, 2, 'Prelagano.');
-
--- Završeni izazov: kreator je izazvao korisnika na kviz 1 (oba 3/3, kreator brži) i otvoreni izazov korisnika kreatoru na kviz 2
-INSERT INTO challenges (quiz_id, challenger_id, challenged_id, challenger_attempt_id, challenged_attempt_id, status, created_at, completed_at)
-SELECT 1, 2, 3,
-       (SELECT id FROM quiz_attempts WHERE quiz_id = 1 AND user_id = 2 ORDER BY id LIMIT 1),
-       (SELECT id FROM quiz_attempts WHERE quiz_id = 1 AND user_id = 3 ORDER BY id LIMIT 1),
-       'completed', NOW() - INTERVAL 20 MINUTE, NOW() - INTERVAL 9 MINUTE;
-INSERT INTO challenges (quiz_id, challenger_id, challenged_id, challenger_attempt_id, status)
-SELECT 3, 3, 2, (SELECT id FROM quiz_attempts WHERE quiz_id = 3 AND user_id = 3 ORDER BY id LIMIT 1), 'pending';
 
 -- Kviz dana: admin je za danas postavio kviz 1, a kreator je predložio kviz 2 (čeka odluku)
 INSERT INTO daily_quizzes (day, quiz_id, chosen_by) VALUES (CURDATE(), 1, 1);

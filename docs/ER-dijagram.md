@@ -1,8 +1,8 @@
 # ER dijagram baze `quiz_app`
 
-Baza ima **18 tablica**. Stvara se jednom skriptom, `database/quiz_app.sql` (1. dio: struktura, 2. dio: testni podaci).
-GitHub dijagrame prikazuje automatski (Mermaid). Lokalno otvorite **`docs/er-dijagram.html`** u pregledniku
-(izrađuje se naredbom `php bin/docs-html.php`; za crtanje treba internet). Sličan dijagram nacrta i phpMyAdmin:
+Baza ima **17 tablica**. Stvara se jednom skriptom, `database/quiz_app.sql` (1. dio: struktura, 2. dio: testni podaci).
+GitHub dijagrame prikazuje automatski (Mermaid). Za lokalni pregled u pregledniku naredba
+`php bin/docs-html.php` izradi **`docs/er-dijagram.html`** (nije u repozitoriju; za crtanje treba internet). Sličan dijagram nacrta i phpMyAdmin:
 baza `quiz_app` → *Više* → *Dizajner*.
 
 Sadržaj:
@@ -10,7 +10,7 @@ Sadržaj:
 2. Pregled svih tablica
 3. Korisnici, uloge i pristup
 4. Kvizovi, pitanja i odgovori
-5. Rješavanje, ocjene i izazovi
+5. Rješavanje i ocjene
 6. Prijatelji, obavijesti i novosti
 7. Kviz dana
 8. Primjer: što se upiše u bazu kad netko riješi kviz
@@ -54,9 +54,6 @@ erDiagram
     questions ||--o{ attempt_answers : "odgovor na"
     users ||--o{ quiz_ratings : "ocjenjuje"
     quizzes ||--o{ quiz_ratings : "ocijenjen"
-    users ||--o{ challenges : "izaziva / izazvan"
-    quizzes ||--o{ challenges : "izazov za"
-    quiz_attempts ||--o{ challenges : "rezultat"
     users ||--o{ friendships : "šalje / prima"
     users ||--o{ notifications : "prima"
     users ||--o{ announcements : "autor"
@@ -74,7 +71,7 @@ erDiagram
 |---|---|---|
 | Korisnici | `roles`, `users`, `creator_requests`, `api_tokens` | tko je tko, uloge, zahtjev za kreatora, API tokeni |
 | Sadržaj | `categories`, `quizzes`, `questions`, `answers` | kvizovi sa svojim pitanjima i odgovorima |
-| Rješavanje | `quiz_attempts`, `attempt_answers`, `quiz_ratings`, `challenges` | pokušaji, rezultati, ocjene, izazovi prijateljima |
+| Rješavanje | `quiz_attempts`, `attempt_answers`, `quiz_ratings` | pokušaji, rezultati, ocjene |
 | Društveno | `friendships`, `notifications`, `announcements`, `announcement_reads` | prijatelji, zvonce, novosti |
 | Kviz dana | `daily_proposals`, `daily_quizzes` | prijedlozi kreatora i raspored po danima |
 
@@ -187,7 +184,7 @@ erDiagram
 - Pitanja iz Open Trivia DB dolaze s `approved = 0` i ne prikazuju se dok ih kreator ne odobri.
 - Javno se vide samo kvizovi sa `status = 'published'`.
 
-## 5. Rješavanje, ocjene i izazovi
+## 5. Rješavanje i ocjene
 
 Kad korisnik krene rješavati, nastaje redak u `quiz_attempts`. Pri predaji se za svako pitanje upiše redak u
 `attempt_answers`, a u pokušaj se upišu bodovi, točnost i vrijeme.
@@ -200,9 +197,6 @@ erDiagram
     questions ||--o{ attempt_answers : "odgovor na"
     users ||--o{ quiz_ratings : "ocjenjuje"
     quizzes ||--o{ quiz_ratings : "ocijenjen"
-    quizzes ||--o{ challenges : "izazov za"
-    users ||--o{ challenges : "challenger_id / challenged_id"
-    quiz_attempts ||--o{ challenges : "rezultat izazivača / izazvanog"
 
     quiz_attempts {
         int id PK
@@ -231,23 +225,11 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
-    challenges {
-        int id PK
-        int quiz_id FK
-        int challenger_id FK "tko izaziva"
-        int challenged_id FK "koga izaziva"
-        int challenger_attempt_id FK
-        int challenged_attempt_id FK "NULL dok ne riješi"
-        enum status "pending, completed, declined"
-        datetime created_at
-        datetime completed_at "NULL"
-    }
 ```
 
 - `quiz_attempts.finished_at = NULL` znači da je pokušaj u tijeku. Ljestvica broji samo završene pokušaje.
 - `attempt_answers` ima jedinstveni ključ (`attempt_id`, `question_id`): na jedno pitanje u pokušaju postoji samo jedan odgovor.
 - `quiz_ratings` ima jedinstveni ključ (`quiz_id`, `user_id`): jedna ocjena po korisniku i kvizu (može se izmijeniti).
-- `challenges` dvaput pokazuje na `users` (izazivač i izazvani) i dvaput na `quiz_attempts` (njihovi rezultati). CHECK ne dopušta da netko izazove sam sebe.
 
 ## 6. Prijatelji, obavijesti i novosti
 
@@ -299,7 +281,7 @@ erDiagram
 ```
 
 - **Prijateljstvo je jedan redak** za dvoje ljudi. Dok je `pending`, to je zahtjev; kad se prihvati, postaje `accepted`. Zato upit za „moje prijatelje” traži korisnika u oba stupca (`requester_id` ILI `addressee_id`).
-- `notifications`: osobne obavijesti u zvoncu (zahtjev za prijateljstvo, izazov, prijatelj objavio kviz...).
+- `notifications`: osobne obavijesti u zvoncu (zahtjev za prijateljstvo, odobren kreator, prijatelj objavio kviz...).
 - `announcements`: javne novosti koje piše admin. `announcement_reads` pamti tko je koju novost već vidio, pa se ona više ne pojavljuje u zvoncu. Primarni ključ je par (`user_id`, `announcement_id`).
 - `announcements.daily_day`: popunjen samo kod automatske novosti „Kviz dana” koju održava `DailyAnnouncement::sync()`. Stupac je UNIQUE, a stara se novost briše kad se promijeni dan ili današnji kviz, pa postoji najviše jedna. Njezine oznake „pročitano” brišu se kaskadno.
 
@@ -344,8 +326,7 @@ Korisnik **ana** (users.id = 3) rješava kviz **„Planeti”** (quizzes.id = 2)
 2. Klik na „Predaj”: u **jednoj transakciji**
    - 3 retka u `attempt_answers` (po jedan za svako pitanje, s `is_correct` 0 ili 1),
    - u retku pokušaja se postave `score = 2`, `total = 3`, `accuracy = 66.67`, `time_taken_seconds` i `finished_at`.
-3. Ako je ana bila izazvana, u `challenges` se upiše `challenged_attempt_id` i status postaje `completed`, a izazivač dobije redak u `notifications`.
-4. Nakon toga smije ocijeniti kviz: redak u `quiz_ratings` (`quiz_id = 2`, `user_id = 3`, `rating` 1–5).
+3. Nakon toga smije ocijeniti kviz: redak u `quiz_ratings` (`quiz_id = 2`, `user_id = 3`, `rating` 1–5).
 
 Ljestvica kviza je samo upit nad `quiz_attempts` za `quiz_id = 2`, poredan po točnosti pa po vremenu.
 
@@ -364,7 +345,6 @@ Ljestvica kviza je samo upit nad `quiz_attempts` za `quiz_id = 2`, poredan po to
 | `quizzes` → `quiz_attempts` → `attempt_answers` | **CASCADE** | Rezultati obrisanog kviza nemaju smisla. |
 | `quizzes` → `announcements.quiz_id` | **SET NULL** | Obavijest ostaje, samo gubi poveznicu na kviz. |
 | `quizzes`, `users` → `quiz_ratings` | **CASCADE** | Ocjena nema smisla bez kviza ili korisnika. Jedinstveni ključ (`quiz_id`, `user_id`): jedna ocjena po korisniku. |
-| `quizzes`, `users`, `quiz_attempts` → `challenges` | **CASCADE** (rezultat izazvanog: **SET NULL**) | Izazov ovisi o kvizu, sudionicima i rezultatu izazivača. |
 | `quizzes` → `daily_quizzes`, `daily_proposals` | **CASCADE** | Obrisani kviz nestaje iz rasporeda i prijedloga; povučeni ostaje zapisan, ali se taj dan bira automatski. |
 | `users` → `daily_proposals.decided_by`, `daily_quizzes.chosen_by` | **SET NULL** | Zapis o odluci ostaje i bez admina koji ju je donio. |
 | `categories` → `announcements.category_id` | **SET NULL** | Obavijest obrisane kategorije postaje „Općenito”; kategorija s kvizovima ionako se ne može obrisati. |

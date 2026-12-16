@@ -10,17 +10,8 @@
     </p>
     <p>
         <a class="btn btn-small" href="<?= e(url('/kvizovi/' . $attempt['quiz_id'])) ?>">Natrag na kviz</a>
-        <a class="btn btn-small btn-secondary" href="<?= e(url('/profil')) ?>">Moji rezultati</a>
     </p>
 </section>
-
-<?php foreach ($challenges as $c): $w = \App\Models\Challenge::winner($c); ?>
-    <section class="card challenge-result">
-        <h2>Izazov: <?= e($c['challenger']) ?> protiv vas</h2>
-        <?php \App\Core\View::partial('challenge_compare', ['c' => $c]); ?>
-        <p class="challenge-outcome"><?= $w === 'challenged' ? 'Pobijedili ste! 🎉' : ($w === 'draw' ? 'Neriješeno!' : e($c['challenger']) . ' je ovaj put bolji. Pokušajte ponovno!') ?></p>
-    </section>
-<?php endforeach; ?>
 
 <section class="card">
     <h2>Pregled odgovora</h2>

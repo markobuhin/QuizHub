@@ -10,3 +10,8 @@
 *.zip
 /storage/cache/*
 !/storage/cache/.gitkeep
+
+# HTML kopije dokumentacije (izrađuje ih php bin/docs-html.php)
+/docs/dijagrami.html
+/docs/er-dijagram.html
+/docs/objasnjenje-koda.html

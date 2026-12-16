@@ -98,7 +98,7 @@ Nakon pojednostavljenja koda (16.12.) svi su skupovi ponovno pokrenuti: **226 / 
 | 48 | „Dodaj za prijatelja” na stranici kviza; `back=//evil.com` | povratak na kviz; vanjska adresa se ne prihvaća | ✅ |
 | 49 | `/prijatelji` i `/moje-obavijesti` bez prijave | preusmjeravanje na prijavu | ✅ 302 → `/prijava` |
 
-## Ocjene, izazovi, statistika, kviz dana, tamni način
+## Ocjene, statistika, kviz dana, tamni način
 
 | # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
 |---|---|---|---|
@@ -108,10 +108,10 @@ Nakon pojednostavljenja koda (16.12.) svi su skupovi ponovno pokrenuti: **226 / 
 | 53 | Komentar `<script>alert(1)</script>` | prikazan kao tekst (escapiran) | ✅ |
 | 54 | Brisanje tuđe ocjene (korisnik) / administrator briše bilo koju | 403 / obrisano | ✅ 403 / 302 |
 | 55 | Sortiranje `?sort=ocjena`, `?sort=popularni` (web i API); `?sort=x` u API-ju | ispravan redoslijed; 400 | ✅ |
-| 56 | Izazov prijatelju na riješeni kviz | izazvani dobiva obavijest i broj u izborniku | ✅ |
-| 57 | Isti izazov dvaput / izazov ne-prijatelju / izazov bez vlastitog rješavanja | odbijeno s porukom | ✅ |
-| 58 | Izazvani rješava kviz | izazov zatvoren; na rezultatu usporedba i pobjednik; izazivač dobiva obavijest s ishodom | ✅ |
-| 59 | Odbijanje izazova / odbijanje tuđeg izazova | izazivač obaviješten / odbijeno | ✅ |
+| 56 | ~~Izazov prijatelju na riješeni kviz~~ | *izazovi prijateljima uklonjeni 16.12.2026. (vidi 127–131)* | – |
+| 57 | ~~Isti izazov dvaput / ne-prijatelju / bez rješavanja~~ | *izazovi prijateljima uklonjeni 16.12.2026. (vidi 127–131)* | – |
+| 58 | ~~Izazvani rješava kviz~~ | *izazovi prijateljima uklonjeni 16.12.2026. (vidi 127–131)* | – |
+| 59 | ~~Odbijanje izazova~~ | *izazovi prijateljima uklonjeni 16.12.2026. (vidi 127–131)* | – |
 | 60 | Statistika kao administrator / kao korisnik | 200 / 403 | ✅ |
 | 61 | Kviz dana bez odabira administratora | automatski izbor, mijenja se u ponoć | ✅ |
 | 62 | Tamni način: gumb u zaglavlju, pamti se nakon osvježavanja; bez izbora prati postavku sustava | sve stranice čitljive, grafovi u boji za tamnu podlogu | ✅ (snimke zaslona provjerene) |
@@ -179,7 +179,7 @@ Ispitano curlom i u pregledniku (Edge) kao `korisnik` (prijatelj s `kreator`), `
 | 96 | Detalj takvog kviza prije rješavanja | oznaka „Samo jedan pokušaj” i napomena „Imate samo jedan pokušaj.” | ✅ |
 | 97 | Rješavanje pa ponovni klik „Riješi kviz” (POST) | preusmjerenje na postojeći rezultat s porukom; u bazi samo 1 pokušaj; na detalju umjesto gumba „Pogledaj svoj rezultat” | ✅ |
 | 98 | Nedovršen pokušaj kojem je isteklo vrijeme, pa ponovni start | pokušaj se zaključa s 0 bodova i otvara se njegov rezultat; novi pokušaj se ne stvara | ✅ |
-| 99 | Izazov prijatelju koji kviz nije riješio / koji ga je već riješio | poslan / „Taj prijatelj/ica je već riješio/la ovaj kviz...” | ✅ |
+| 99 | ~~Izazov prijatelju kod kviza s jednim pokušajem~~ | *izazovi prijateljima uklonjeni 16.12.2026. (vidi 127–131)* | – |
 | 100 | API: `GET /kvizovi/{id}` i `PATCH` naslova | `"single_attempt": true`; nakon PATCH-a vrijednost ostaje `true` | ✅ |
 | 101 | Prvo otvaranje stranice u danu (početna, Novosti ili bilo koja stranica s zvoncem) | nastaje novost „Kviz dana 15.12.2026.: …” s poveznicom na današnji kviz dana; u zvoncu je nepročitana | ✅ |
 | 102 | Administrator za današnji dan postavi drugi kviz | stara novost „Kviz dana” se briše, nastaje nova za novi kviz; u bazi je uvijek najviše jedna (`daily_day` je UNIQUE) | ✅ |
@@ -193,7 +193,7 @@ Ispitano curlom i u pregledniku (Edge) kao `korisnik` (prijatelj s `kreator`), `
 | 110 | Prijatelj autora (*korisnik*): popis, pretraga, detalj, rješavanje, početna | vidi ga s oznakom u popisu i pretrazi (popis tada iscrtava poslužitelj, jer javni API nema sesiju), otvara i rješava ga | ✅ |
 | 111 | Korisnik koji nije prijatelj autora (*korisnik2*): popis, detalj, POST rješavanja i ocjene | ne vidi ga; detalj, rješavanje i ocjena vraćaju 404 | ✅ |
 | 112 | API s tokenom prijatelja / tokenom korisnika koji nije prijatelj | 200 i `"friends_only": true`, kviz u popisu / 404 | ✅ |
-| 113 | Prijatelj autora izazove svog prijatelja koji nije autorov prijatelj (*ivan*) | *ivan* se ne nudi u izborniku; izravni POST se odbija porukom | ✅ |
+| 113 | ~~Izazov prijatelju kod kviza samo za prijatelje~~ | *izazovi prijateljima uklonjeni 16.12.2026. (vidi 127–131)* | – |
 | 114 | Administrator: detalj i popis | vidi kviz | ✅ |
 | 115 | Kviz dana: kreator ga predloži / admin ga postavi (izbornik i izravni POST) | odbijeno porukom; izbornik ga ne nudi; ništa se ne sprema | ✅ |
 | 116 | Današnji kviz dana postane „samo za prijatelje” | početna automatski bira drugi javni kviz, a novost „Kviz dana” se zamijeni | ✅ |
@@ -207,3 +207,15 @@ Ispitano curlom i u pregledniku (Edge) kao `korisnik` (prijatelj s `kreator`), `
 | 124 | Sigurnosna zaglavlja na web stranicama i API-ju | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`; nema `X-Powered-By` | ✅ |
 | 125 | Zahtjev `HEAD /` | 200 (kao GET, bez tijela) | ✅ |
 | 126 | Mobitel 390 px (emulacija): 8 javnih stranica, 6 stranica prijavljenog korisnika, 3 stranice CMS-a, zvonce | nijedna stranica nema vodoravno pomicanje; prozorčić zvonca stane u širinu ekrana | ✅ |
+
+## Uklanjanje izazova i statistike s profila (16.12.2026.)
+
+Izazovi prijateljima i blok „Moji rezultati” na profilu uklonjeni su jer su bili suvišni. Tablica `challenges` obrisana je iz baze i iz `database/quiz_app.sql`.
+
+| # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
+|---|---|---|---|
+| 127 | `GET /izazovi`, `POST /kvizovi/1/izazovi`, `POST /izazovi/1/odbij` | 404 (rute više ne postoje) | ✅ |
+| 128 | Profil korisnika (`/profil`) | podaci računa, lozinka, zahtjev za kreatora (i API tokeni za kreatora); nema „Moji rezultati” ni statistike | ✅ |
+| 129 | Detalj riješenog kviza | nema okvira „Izazovi prijatelja”; ocjenjivanje i rang lista rade | ✅ |
+| 130 | Rješavanje i predaja kviza, stranica rezultata | rezultat i pregled odgovora bez dijela o izazovu; nema gumba „Moji rezultati” | ✅ |
+| 131 | Izbornik korisnika i administratorska statistika | izbornik nema „Izazovi” ni brojač; statistika nema pločicu „Izazovi” | ✅ |
