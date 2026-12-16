@@ -179,14 +179,6 @@ final class Question
         return $stmt->rowCount();
     }
 
-    /** @return int[] ID-jevi odobrenih pitanja kviza (za osvježavanje stranice bez ponovnog učitavanja) */
-    public static function approvedIds(int $quizId): array
-    {
-        $stmt = Database::pdo()->prepare('SELECT id FROM questions WHERE quiz_id = :id AND approved = 1');
-        $stmt->execute(['id' => $quizId]);
-        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
-    }
-
     public static function delete(int $id): void
     {
         Database::pdo()->prepare('DELETE FROM questions WHERE id = :id')->execute(['id' => $id]);

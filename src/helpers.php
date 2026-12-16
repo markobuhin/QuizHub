@@ -69,19 +69,6 @@ function nav_attr(string $path): string
     return is_current($path) ? ' aria-current="page"' : '';
 }
 
-/**
- * Stalna nijansa boje (0-359) za kategoriju, za obojane naslovnice kartica.
- * Paleta je ručno birana da susjedne kategorije budu jasno različite; bez ID-a se koristi naziv.
- */
-function category_hue(int|string|null $category): int
-{
-    $palette = [245, 18, 165, 325, 200, 40, 280, 140];
-    $index = is_int($category) || ctype_digit((string) $category)
-        ? (int) $category - 1
-        : crc32((string) $category);
-    return $palette[abs($index) % count($palette)];
-}
-
 function redirect(string $path): never
 {
     header('Location: ' . url($path));
@@ -148,6 +135,20 @@ function time_ago(?string $date): string
         return 'jučer';
     }
     return $days < 7 ? "prije $days dana" : date('d.m.Y.', $ts);
+}
+
+/**
+ * Riječi iz tražilice kao uzorci za SQL LIKE, npr. "rim carstvo" => ['%rim%', '%carstvo%'].
+ * Najviše 5 riječi; znakovi % i _ iz upita traže se doslovno.
+ */
+function like_patterns(string $search): array
+{
+    $words = preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $patterns = [];
+    foreach (array_slice($words, 0, 5) as $word) {
+        $patterns[] = '%' . addcslashes($word, '\\%_') . '%';
+    }
+    return $patterns;
 }
 
 function slugify(string $text): string

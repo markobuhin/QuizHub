@@ -41,13 +41,24 @@ final class QuizAnnouncement
      */
     public static function text(array $quiz): array
     {
+        return [
+            'title'   => mb_substr("Novi kviz: {$quiz['title']}", 0, 150),
+            'content' => self::html($quiz, 'Objavljen je novi kviz', 'Riješi ga i usporedi se s ostalima na rang listi.'),
+        ];
+    }
+
+    /**
+     * HTML sadržaj novosti o kvizu (koristi ga i novost "Kviz dana"):
+     * uvod s nazivom i kategorijom, sažetak kviza i završna rečenica. Podaci kviza se escapeaju.
+     */
+    public static function html(array $quiz, string $intro, string $ending): string
+    {
         $esc = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $content = '<p>Objavljen je novi kviz <strong>' . $esc($quiz['title']) . '</strong>'
+        $content = '<p>' . $intro . ' <strong>' . $esc($quiz['title']) . '</strong>'
             . (!empty($quiz['category']) ? ' (' . $esc($quiz['category']) . ')' : '') . '.</p>';
         if (!empty($quiz['summary'])) {
             $content .= '<p>' . $esc($quiz['summary']) . '</p>';
         }
-        $content .= '<p>Riješi ga i usporedi se s ostalima na rang listi.</p>';
-        return ['title' => mb_substr("Novi kviz: {$quiz['title']}", 0, 150), 'content' => $content];
+        return $content . '<p>' . $ending . '</p>';
     }
 }

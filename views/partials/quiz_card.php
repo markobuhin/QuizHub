@@ -1,9 +1,7 @@
 <?php /** @var array $quiz */ ?>
-<article class="card quiz-card<?= !empty($featured) ? ' quiz-card-featured' : '' ?>" style="--hue: <?= category_hue($quiz['category_id'] ?? $quiz['category'] ?? '') ?>">
+<article class="card quiz-card<?= !empty($featured) ? ' quiz-card-featured' : '' ?>">
     <?php if (!empty($quiz['image_path'])): ?>
         <img class="quiz-thumb" src="<?= e(url('/' . $quiz['image_path'])) ?>" alt="" loading="lazy">
-    <?php else: ?>
-        <div class="quiz-cover" aria-hidden="true"></div>
     <?php endif; ?>
     <div class="quiz-card-body">
         <p class="meta">

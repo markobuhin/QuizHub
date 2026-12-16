@@ -26,13 +26,9 @@ final class Announcement
         $where = ["a.status = 'published'"];
         $params = [];
 
-        $words = array_slice(preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
-        foreach ($words as $i => $word) {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word) . '%';
-            $where[] = "(a.title LIKE :w{$i}a OR a.content LIKE :w{$i}b OR c.name LIKE :w{$i}c)";
-            $params["w{$i}a"] = $like;
-            $params["w{$i}b"] = $like;
-            $params["w{$i}c"] = $like;
+        foreach (like_patterns($search) as $i => $like) {
+            $where[] = "CONCAT_WS(' ', a.title, a.content, c.name) LIKE :w$i";
+            $params["w$i"] = $like;
         }
         if ($categoryId !== null) {
             $where[] = 'a.category_id = :cat';

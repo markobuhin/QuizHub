@@ -75,17 +75,12 @@ final class DailyAnnouncement
      */
     public static function text(array $quiz, string $day): array
     {
-        $esc = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $date = date('d.m.Y.', (int) strtotime($day));
-        $title = mb_substr("Kviz dana $date: {$quiz['title']}", 0, 150);
-
-        $content = '<p>Današnji kviz dana je <strong>' . $esc($quiz['title']) . '</strong>'
-            . (!empty($quiz['category']) ? ' (' . $esc($quiz['category']) . ')' : '') . '.</p>';
-        if (!empty($quiz['summary'])) {
-            $content .= '<p>' . $esc($quiz['summary']) . '</p>';
-        }
-        $content .= '<p>Riješi ga danas i usporedi se s ostalima na rang listi. Sutra te čeka novi kviz dana.</p>';
-        return ['title' => $title, 'content' => $content];
+        return [
+            'title'   => mb_substr("Kviz dana $date: {$quiz['title']}", 0, 150),
+            'content' => QuizAnnouncement::html($quiz, 'Današnji kviz dana je',
+                'Riješi ga danas i usporedi se s ostalima na rang listi. Sutra te čeka novi kviz dana.'),
+        ];
     }
 
     /** Autor: administrator koji je postavio današnji kviz, inače prvi aktivni administrator. */

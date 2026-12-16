@@ -13,10 +13,10 @@
             padding: .75rem max(1rem, calc((100% - 1460px) / 2 + 20px)); background: rgba(255, 255, 255, .9); border-bottom: 1px solid #e3e6ee;
             -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
         .docs-brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; color: #1f2430; text-decoration: none; }
-        .docs-brand span { color: #4f46e5; font-weight: 600; }
+        .docs-brand span { color: #1f5f8f; font-weight: 600; }
         .docs-links { display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
         .docs-links a { padding: .35rem .75rem; border-radius: 999px; color: #4b5563; text-decoration: none; font-weight: 500; font-size: .95rem; }
-        .docs-links a:hover { background: #eeeeff; color: #1f2430; }
+        .docs-links a:hover { background: #eef2f5; color: #222426; }
         .docs-fallback { max-width: 640px; margin: 3rem auto; padding: 0 1rem; color: #4b5563; }
         .swagger-ui .topbar { display: none; }
         .swagger-ui .info { margin: 30px 0; }

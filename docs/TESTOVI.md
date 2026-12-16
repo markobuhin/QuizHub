@@ -31,6 +31,8 @@ Prije predaje svi scenariji iz ovog dokumenta ponovno su provjereni **uživo**, 
 | sve glavne stranice za sve četiri uloge: status, bez PHP upozorenja i JavaScript grešaka | **47 / 47** |
 | automatizirani testovi (`php tests/run.php`) | **50 / 50** |
 
+Nakon pojednostavljenja koda (16.12.) svi su skupovi ponovno pokrenuti: **226 / 226**, **36 / 36**, **47 / 47** i **50 / 50**. Dodatno je u pregledniku provjereno zvonce na mobitelu, odobravanje odabranih pitanja i filtriranje popisa preko API-ja.
+
 ## Scenariji iz uputa (pogl. 13)
 
 | # | Scenarij | Očekivani rezultat | Dobiveni rezultat |
@@ -113,7 +115,7 @@ Prije predaje svi scenariji iz ovog dokumenta ponovno su provjereni **uživo**, 
 | 60 | Statistika kao administrator / kao korisnik | 200 / 403 | ✅ |
 | 61 | Kviz dana bez odabira administratora | automatski izbor, mijenja se u ponoć | ✅ |
 | 62 | Tamni način: gumb u zaglavlju, pamti se nakon osvježavanja; bez izbora prati postavku sustava | sve stranice čitljive, grafovi u boji za tamnu podlogu | ✅ (snimke zaslona provjerene) |
-| 63 | Boja grafova (`#4f46e5` svijetlo, `#8b85f7` tamno) | kontrast prema podlozi ≥ 3:1 | ✅ provjereno skriptom za validaciju palete |
+| 63 | Boja grafova (`#1f5f8f` svijetlo, `#6aa6d6` tamno) i gumba | kontrast grafova prema podlozi ≥ 3:1 (6,8 i 6,2), bijeli tekst na gumbu ≥ 4,5:1 u obje teme | ✅ izračunato prema formuli WCAG |
 
 ## Kviz dana (odabir administratora i prijedlozi kreatora)
 
@@ -130,7 +132,9 @@ Prije predaje svi scenariji iz ovog dokumenta ponovno su provjereni **uživo**, 
 | 72 | Postavljeni kviz kasnije povučen | taj dan prikazuje automatski izbor, raspored to označava | ✅ |
 | 73 | Početna stranica i API (`is_daily`) | prikazuju kviz koji je postavio admin | ✅ |
 
-## Odobravanje pitanja bez ponovnog učitavanja (14.12.)
+## Odobravanje pitanja (14.12., pojednostavljeno 16.12.)
+
+> Od 16.12. odobravanje je obično slanje obrasca (bez osvježavanja dijela stranice JavaScriptom): nakon klika poslužitelj vraća korisnika na isto pitanje (`#pitanje-N`) s porukom, a traka s alatima više se ne lijepi uz vrh. Scenariji 74–77, 79 i 81–82 ponovno su provjereni i prolaze; 78 (ljepljiva traka) i varijanta „422 (fetch)” iz 80 više ne postoje.
 
 Ispitano u pregledniku (Edge, upravljan skriptom preko DevTools protokola) na kvizu s 12 pitanja, od kojih su 2 odobrena, te curlom za varijantu bez JavaScripta.
 

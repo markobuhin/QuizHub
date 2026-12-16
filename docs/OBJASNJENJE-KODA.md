@@ -130,7 +130,7 @@ Svi web kontroleri nasljeđuju `src/Core/Controller.php`, koji daje zajedničke 
 | `canManage($quiz)` | admin ili autor kviza |
 | `manageableQuiz($id)` | kreator/admin + kviz postoji (404) + smije ga mijenjati (403); koristi se u cijelom CMS-u |
 | `back($type, $poruka, $putanja)` | flash poruka + preusmjerenje |
-| `isFetch()` | je li zahtjev poslao JavaScript (fetch), pa treba vratiti JSON umjesto stranice |
+| `isFetch()` | je li zahtjev poslao JavaScript (fetch); tada uklanjanje obavijesti vraća samo status 204 umjesto preusmjerenja |
 
 **Prijava i uloge** su u `src/Core/Auth.php`:
 
@@ -178,6 +178,8 @@ $stmt->execute(['q' => $quizId, 'u' => $userId]);
 ```
 
 Kod sortiranja se u SQL umeće samo vrijednost s **unaprijed zadanog popisa** (`Quiz::SORTS`), nikad ono što je stiglo u adresi.
+
+**Pretraga** (kvizovi, CMS, novosti): funkcija `like_patterns()` u `helpers.php` rastavi upit na najviše 5 riječi i od svake napravi uzorak `%riječ%` (znakovi `%` i `_` se escapeaju pa se traže doslovno). Za svaku riječ model doda jedan uvjet, npr. `CONCAT_WS(' ', q.title, q.summary, q.keywords, q.content, c.name) LIKE :w0`: stupci se spoje u jedan tekst i riječ se mora pojaviti bilo gdje u njemu. Sve riječi moraju biti pronađene (uvjeti su spojeni s `AND`).
 Filtar „Prijatelji prvo” ispred odabranog sortiranja doda `(q.author_id IN (...)) DESC`; ID-jevi prijatelja dolaze iz baze (`Friendship::friendIds`) i pretvaraju se u cijele brojeve. Javni API ne zna tko je prijavljen, pa kad je kvačica uključena, `quiz-list.js` umjesto API-ja učita stranicu s poslužitelja.
 Pretraga (`Quiz::publishedWhere`) dijeli upit na riječi (najviše 5); svaka riječ mora se pojaviti u naslovu, sažetku,
 ključnim riječima, sadržaju ili nazivu kategorije, a znakovi `%` i `_` se escapiraju da ne djeluju kao zamjenski znakovi.
@@ -307,14 +309,16 @@ Sav JavaScript je u `public/assets/js/`, bez biblioteka (osim uređivača Quill)
 
 | Datoteka | Što radi | Bez JavaScripta |
 |---|---|---|
-| `app.js` | potvrda opasnih radnji (`data-confirm`), zvonce i kartice, uklanjanje obavijesti, odobravanje pitanja bez osvježavanja, tamna tema | obični obrasci; poslužitelj vraća na isto mjesto |
-| `quiz-list.js` | popis kvizova preko vlastitog API-ja, pretraga i straničenje bez osvježavanja; kad je uključeno „Prijatelji prvo”, učita stranicu s poslužitelja (API ne zna tko je prijavljen) | popis iscrtava poslužitelj |
+| `app.js` | potvrda opasnih radnji (`data-confirm`), zvonce i kartice, uklanjanje obavijesti bez osvježavanja, brojač na gumbu „Odobri odabrana (n)”, tamna tema, zatvaranje padajućih izbornika | obični obrasci; poslužitelj vraća na isto mjesto |
+| `quiz-list.js` | popis kvizova preko vlastitog API-ja, pretraga, filtri i straničenje bez osvježavanja (adresa u pregledniku prati filtre); kad popis ovisi o prijavljenom korisniku („Prijatelji prvo” ili kvizovi samo za prijatelje), učita stranicu s poslužitelja jer API ne zna tko je prijavljen | popis iscrtava poslužitelj |
 | `quiz-timer.js` | odbrojavanje i automatska predaja kviza | vrijeme svejedno mjeri poslužitelj |
 | `question-form.js` | prikaz polja prema vrsti pitanja | vidljiva su sva polja |
 | `new-questions.js` | dodavanje i uklanjanje pitanja na obrascu „Novi kviz” | jedno pitanje, ostala nakon spremanja |
 | `editor.js` | uređivač Quill za opis kviza i novosti | obično tekstualno polje |
 
-Kad JavaScript šalje obrazac preko `fetch`, dodaje zaglavlje `X-Requested-With: fetch`, po kojem kontroler (`isFetch()`) zna da treba vratiti JSON umjesto stranice. Ako `fetch` ne uspije, obrazac se pošalje na običan način.
+Kad JavaScript uklanja obavijest preko `fetch`, dodaje zaglavlje `X-Requested-With: fetch`, po kojem kontroler (`isFetch()`) zna da treba vratiti samo status 204 umjesto preusmjerenja. Ako `fetch` ne uspije, obrazac se pošalje na običan način.
+
+Odobravanje pitanja namjerno je obično slanje obrasca: poslužitelj spremi promjenu i vrati korisnika na isto pitanje (sidro `#pitanje-N`). JavaScript samo broji označene kvačice na gumbu „Odobri odabrana (n)”. Kvačice su izvan obrasca, ali mu pripadaju preko HTML atributa `form="bulk-approve"`.
 
 ## 16. CSS i tamna tema
 

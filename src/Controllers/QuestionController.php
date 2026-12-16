@@ -76,9 +76,6 @@ final class QuestionController extends Controller
         $quiz = $this->manageableQuiz($id);
         $ids = array_map('intval', array_filter(post_array('ids'), 'ctype_digit'));
         if ($ids === []) {
-            if ($this->isFetch()) {
-                $this->json(['error' => 'Niste odabrali nijedno pitanje.'], 422);
-            }
             $this->back('error', 'Niste odabrali nijedno pitanje.', "/upravljanje/kvizovi/{$quiz['id']}/uredi#pitanja");
         }
         $n = Question::approveMany((int) $quiz['id'], $ids);
@@ -100,28 +97,10 @@ final class QuestionController extends Controller
 
     // ---------- pomoćne metode ----------
 
-    /**
-     * Nakon promjene odobrenja: iz JavaScripta (bez osvježavanja) vrati JSON s novim stanjem,
-     * bez JavaScripta vrati korisnika na isto mjesto stranice (sidro #pitanje-N / #pitanja).
-     */
+    /** Nakon promjene odobrenja vrati korisnika na isto mjesto stranice (sidro #pitanje-N ili #pitanja). */
     private function approvalDone(array $quiz, string $message, string $anchor): never
     {
-        if ($this->isFetch()) {
-            $this->json([
-                'message'  => $message,
-                'approved' => Question::approvedIds((int) $quiz['id']),
-                'counts'   => Question::counts((int) $quiz['id']),
-            ]);
-        }
         $this->back('success', $message, "/upravljanje/kvizovi/{$quiz['id']}/uredi$anchor");
-    }
-
-    private function json(array $data, int $status = 200): never
-    {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($data, JSON_UNESCAPED_UNICODE);
-        exit;
     }
 
     /** Pitanje mora pripadati upravo ovom kvizu (sprječava uređivanje tuđih pitanja preko krivog URL-a). */

@@ -68,14 +68,9 @@ final class Quiz
         $params = [];
         $where = ["q.status = 'published'", self::visibleSql($viewer, $params)];
 
-        $words = array_slice(preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
-        foreach ($words as $i => $word) {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word) . '%';
-            $where[] = "(q.title LIKE :w{$i}a OR q.summary LIKE :w{$i}b OR q.keywords LIKE :w{$i}c OR q.content LIKE :w{$i}d
-                         OR c.name LIKE :w{$i}e)";
-            foreach (['a', 'b', 'c', 'd', 'e'] as $suffix) {
-                $params["w{$i}{$suffix}"] = $like;
-            }
+        foreach (like_patterns($search) as $i => $like) {
+            $where[] = "CONCAT_WS(' ', q.title, q.summary, q.keywords, q.content, c.name) LIKE :w$i";
+            $params["w$i"] = $like;
         }
         if ($categoryId !== null) {
             $where[] = 'q.category_id = :cat';
@@ -197,14 +192,9 @@ final class Quiz
             $where[] = 'q.status = :status';
             $params['status'] = $status;
         }
-        $words = array_slice(preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
-        foreach ($words as $i => $word) {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word) . '%';
-            $where[] = "(q.title LIKE :m{$i}a OR q.summary LIKE :m{$i}b OR q.keywords LIKE :m{$i}c
-                         OR c.name LIKE :m{$i}d OR u.username LIKE :m{$i}e)";
-            foreach (['a', 'b', 'c', 'd', 'e'] as $suffix) {
-                $params["m{$i}{$suffix}"] = $like;
-            }
+        foreach (like_patterns($search) as $i => $like) {
+            $where[] = "CONCAT_WS(' ', q.title, q.summary, q.keywords, c.name, u.username) LIKE :w$i";
+            $params["w$i"] = $like;
         }
         return [$where === [] ? '1 = 1' : implode(' AND ', $where), $params];
     }
