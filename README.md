@@ -205,9 +205,3 @@ Ova mogućnost je izrađena i testirana, ali je svjesno izostavljena: zahtijeva 
 objaviti u javnom repozitoriju, pa bi ga svaka osoba koja pokreće aplikaciju (član tima, nastavnik) morala sama izraditi.
 Besplatni servisi bez ključa nemaju jamstvo dostupnosti. U produkciji bi rješenje bio jedan ključ na poslužitelju,
 zajednički za sve korisnike, a Open Trivia DB ostaje servis koji radi svima bez ikakvog podešavanja.
-
-## Korišteni AI alati
-
-**Claude (Anthropic)** korišten je za planiranje arhitekture, izradu dijelova koda (rješavanje kvizova, REST API,
-integracija Open Trivia DB, obavijesti), testove i dokumentaciju. Sav kod je pregledan i ručno testiran
-(vidi `docs/TESTOVI.md`). U AI alat nisu unošene lozinke, API ključevi ni stvarni osobni podaci.
