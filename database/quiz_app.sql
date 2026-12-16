@@ -249,17 +249,17 @@ INSERT INTO categories (id, name, slug, description) VALUES
  (13, 'Opće znanje',           'opce-znanje',            'Pitanja iz svih područja'),
  (14, 'Video igre',            'video-igre',             'Poznate igre, likovi i povijest video igara');
 
-INSERT INTO quizzes (id, author_id, category_id, title, summary, content, keywords, status, available_from, available_until, time_limit_seconds, published_at) VALUES
+INSERT INTO quizzes (id, author_id, category_id, title, summary, content, keywords, status, available_from, available_until, time_limit_seconds, published_at, image_path) VALUES
  (1, 2, 1, 'Rimsko Carstvo za početnike', 'Tri brza pitanja o antičkom Rimu.',
-  '<p>Provjeri znaš li osnove o <strong>Rimskom Carstvu</strong>.</p>', 'rim, carstvo, povijest, antička', 'published', NULL, NULL, NULL, NOW()),
+  '<p>Provjeri znaš li osnove o <strong>Rimskom Carstvu</strong>.</p>', 'rim, carstvo, povijest, antička', 'published', NULL, NULL, NULL, NOW(), 'uploads/quizzes/7933998ad076b4ccccf6ab408bf68cf3.jpg'),
  (2, 2, 2, 'Glavni gradovi Europe', 'Poznaješ li europske prijestolnice?',
-  '<p>Kviz s vremenskim ograničenjem od <em>2 minute</em>.</p>', 'gradovi, europa, geografija', 'published', NULL, NULL, 120, NOW()),
+  '<p>Kviz s vremenskim ograničenjem od <em>2 minute</em>.</p>', 'gradovi, europa, geografija', 'published', NULL, NULL, 120, NOW(), 'uploads/quizzes/2b0979689c57c6777a0df667e693f5c1.png'),
  (3, 1, 3, 'Osnove astronomije', 'Planeti, zvijezde i galaksije.',
-  '<p>Kratki kviz o svemiru.</p>', 'svemir, planeti, astronomija, znanost', 'published', NULL, NULL, NULL, NOW()),
+  '<p>Kratki kviz o svemiru.</p>', 'svemir, planeti, astronomija, znanost', 'published', NULL, NULL, NULL, NOW(), 'uploads/quizzes/3c070f36d19c7c34d1a02ece9fa1cd11.jpg'),
  (4, 2, 4, 'Filmski klasici', 'Nacrt: još nije objavljen.',
-  '<p>Ovaj kviz je nacrt i ne smije biti vidljiv posjetiteljima ni preko API-ja.</p>', 'film, klasici', 'draft', NULL, NULL, NULL, NULL),
+  '<p>Ovaj kviz je nacrt i ne smije biti vidljiv posjetiteljima ni preko API-ja.</p>', 'film, klasici', 'draft', NULL, NULL, NULL, NULL, NULL),
  (5, 2, 2, 'Rijeke svijeta (povučen)', 'Povučen iz javnog prikaza.',
-  '<p>Povučeni kviz.</p>', 'rijeke', 'withdrawn', NULL, NULL, NULL, NOW());
+  '<p>Povučeni kviz.</p>', 'rijeke', 'withdrawn', NULL, NULL, NULL, NOW(), NULL);
 
 INSERT INTO questions (id, quiz_id, type, question_text, position, approved) VALUES
  (1, 1, 'single_choice',   'Tko je bio prvi rimski car?', 1, 1),
@@ -300,12 +300,12 @@ INSERT INTO announcements (author_id, quiz_id, category_id, title, content, stat
 INSERT INTO notifications (user_id, type, message, link) VALUES
  (3, 'friend_request', 'korisnik2 vam je poslao/la zahtjev za prijateljstvo.', '/prijatelji');
 
-INSERT INTO quizzes (id, author_id, category_id, title, summary, content, keywords, status, published_at) VALUES
- (6,  2, 1, 'Drugi svjetski rat', 'Osnovna pitanja o Drugom svjetskom ratu.', '<p>Provjeri znanje o <strong>1939.-1945.</strong></p>', 'rat, povijest, 1945', 'published', NOW() - INTERVAL 1 DAY),
- (7,  2, 2, 'Rijeke Hrvatske', 'Koliko poznaješ hrvatske rijeke?', '<p>Sava, Drava, Dunav i druge.</p>', 'rijeke, hrvatska, voda', 'published', NOW() - INTERVAL 2 DAY),
- (8,  1, 3, 'Periodni sustav elemenata', 'Kemijski elementi i njihove oznake.', '<p>Kemija za početnike.</p>', 'kemija, elementi, periodni', 'published', NOW() - INTERVAL 3 DAY),
- (9,  2, 4, 'Poznati skladatelji', 'Klasična glazba i njezini majstori.', '<p>Od Bacha do Beethovena.</p>', 'glazba, klasika, skladatelji', 'published', NOW() - INTERVAL 4 DAY),
- (10, 1, 3, 'Ljudsko tijelo', 'Organi i organski sustavi.', '<p>Anatomija na brzinu.</p>', 'tijelo, biologija, organi', 'published', NOW() - INTERVAL 5 DAY);
+INSERT INTO quizzes (id, author_id, category_id, title, summary, content, keywords, status, published_at, image_path) VALUES
+ (6,  2, 1, 'Drugi svjetski rat', 'Osnovna pitanja o Drugom svjetskom ratu.', '<p>Provjeri znanje o <strong>1939.-1945.</strong></p>', 'rat, povijest, 1945', 'published', NOW() - INTERVAL 1 DAY, 'uploads/quizzes/2f1ea899e9e3cd842ed489cf6b0820a8.jpg'),
+ (7,  2, 2, 'Rijeke Hrvatske', 'Koliko poznaješ hrvatske rijeke?', '<p>Sava, Drava, Dunav i druge.</p>', 'rijeke, hrvatska, voda', 'published', NOW() - INTERVAL 2 DAY, 'uploads/quizzes/35454cd28cbfbe5f56a8276030714aa7.jpg'),
+ (8,  1, 3, 'Periodni sustav elemenata', 'Kemijski elementi i njihove oznake.', '<p>Kemija za početnike.</p>', 'kemija, elementi, periodni', 'published', NOW() - INTERVAL 3 DAY, 'uploads/quizzes/a111b79d18050687b4162f1bc46c782a.png'),
+ (9,  2, 4, 'Poznati skladatelji', 'Klasična glazba i njezini majstori.', '<p>Od Bacha do Beethovena.</p>', 'glazba, klasika, skladatelji', 'published', NOW() - INTERVAL 4 DAY, 'uploads/quizzes/e1bc1e0248434b53073b93022b6bd4e4.jpg'),
+ (10, 1, 3, 'Ljudsko tijelo', 'Organi i organski sustavi.', '<p>Anatomija na brzinu.</p>', 'tijelo, biologija, organi', 'published', NOW() - INTERVAL 5 DAY, 'uploads/quizzes/589211d00b799040a943ecf31328c794.jpg');
 
 INSERT INTO questions (id, quiz_id, type, question_text, position, approved) VALUES
  (12, 6,  'single_choice', 'Koje je godine završio Drugi svjetski rat u Europi?', 1, 1),
